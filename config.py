@@ -79,6 +79,7 @@ FOLDER_STRUCTURE = {
         "smart_chapters": "smart_chapters.json",
         "smart_highlights": "smart_highlights.json",
         "zoom_video_url": "zoom_video_url.txt",
-        "metadata": "session_metadata.json"
+        "metadata": "session_metadata.json",
+        "attendees": "attendees.json"
     }
 }

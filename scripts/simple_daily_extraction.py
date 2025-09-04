@@ -21,7 +21,7 @@ from google.oauth2 import service_account
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from app.services.zoom_client import get_oauth_token, list_recordings, download_transcript
+from app.services.zoom_client import get_oauth_token, list_recordings, download_transcript, get_meeting_participants
 from app.services.drive_manager import create_folder_structure, upload_file, upload_content, get_drive_service
 
 # Set up logging
@@ -45,6 +45,7 @@ class SimpleZoomExtractor:
         self.temp_dir = tempfile.mkdtemp()
         self.drive_service = None
         self.sheets_service = None
+        self._init_sheets_service()
         
     def _setup_accounts(self) -> List[Dict[str, str]]:
         """Setup all Zoom accounts for processing."""
@@ -281,6 +282,7 @@ class SimpleZoomExtractor:
             # Save metadata
             metadata = {
                 "meeting_uuid": session_data.get("meeting_uuid"),
+                "meeting_id": session_data.get("meeting_id"),
                 "meeting_topic": session_data.get("meeting_topic"),
                 "meeting_date": session_data.get("meeting_date"),
                 "host_name": session_data.get("host_name"),
@@ -375,6 +377,20 @@ class SimpleZoomExtractor:
                 )
                 file_urls["smart_highlights"] = file_id.get("webViewLink", "")
             
+            # Save attendees
+            try:
+                participants = await get_meeting_participants(session_data["meeting_id"], session_data["account_type"])
+                if participants and participants.get("participants"):
+                    file_id = await upload_content(
+                        content=json.dumps(participants.get("participants"), indent=2),
+                        folder_id=session_folder_id,
+                        file_name=config.FOLDER_STRUCTURE["files"]["attendees"],
+                        mime_type="application/json"
+                    )
+                    file_urls["attendees"] = file_id.get("webViewLink", "")
+            except Exception as e:
+                logger.warning(f"Could not fetch attendees for meeting {session_data['meeting_id']}: {e}")
+
             return file_urls
             
         except Exception as e:
@@ -468,7 +484,8 @@ class SimpleZoomExtractor:
                 'AI Summary URL',
                 'AI Next Steps URL',
                 'Chapters URL',
-                'Highlights URL'
+                'Highlights URL',
+                'Attendees URL'
             ]
             
             body = {'values': [headers]}
@@ -621,7 +638,9 @@ class SimpleZoomExtractor:
                 'ai_summary_url': '',
                 'ai_next_steps_url': '',
                 'chapters_url': '',
-                'highlights_url': ''
+                'highlights_url': '',
+                'attendees_url': '',
+                'session_folder_id': session_id
             }
             
             # Extract date from session name
@@ -682,6 +701,7 @@ class SimpleZoomExtractor:
                             session_data['meeting_topic'] = metadata_json.get('meeting_topic', '')
                             session_data['host_name'] = metadata_json.get('host_name', '')
                             session_data['host_email'] = metadata_json.get('host_email', '')
+                            session_data['meeting_id'] = metadata_json.get('meeting_id', '')
                             session_data['meeting_uuid'] = metadata_json.get('meeting_uuid', '')
                             session_data['duration_minutes'] = str(metadata_json.get('duration', ''))
                             
@@ -708,6 +728,8 @@ class SimpleZoomExtractor:
                     session_data['chapters_url'] = web_view_link
                 elif file_name == 'smart_highlights.json':
                     session_data['highlights_url'] = web_view_link
+                elif file_name == 'attendees.json':
+                    session_data['attendees_url'] = web_view_link
                     
             return session_data
             
@@ -770,7 +792,8 @@ class SimpleZoomExtractor:
                     session.get('ai_summary_url', ''),
                     session.get('ai_next_steps_url', ''),
                     session.get('chapters_url', ''),
-                    session.get('highlights_url', '')
+                    session.get('highlights_url', ''),
+                    session.get('attendees_url', '')
                 ]
                 rows.append(row)
             

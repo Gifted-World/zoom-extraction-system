@@ -207,3 +207,67 @@ async def save_ai_data(meeting_data: Dict[str, Any], base_folder_path: str) -> D
         result["smart_highlights"] = highlights_path
     
     return result 
+
+async def get_meeting_participants(meeting_id: str, account_type: Literal["primary", "personal"] = "primary") -> Dict[str, Any]:
+    """
+    Get meeting participants from Zoom API.
+    
+    Args:
+        meeting_id: ID of the meeting
+        account_type: Type of account to use ("primary" or "personal")
+        
+    Returns:
+        Dictionary with participant information
+    """
+    try:
+        token = get_oauth_token(account_type)
+        
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+        
+        url = f"{config.ZOOM_BASE_URL}/report/meetings/{meeting_id}/participants"
+        
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        return response.json()
+    
+    except Exception as e:
+        logger.error(f"Error getting meeting participants: {e}")
+        raise
+
+import urllib.parse
+
+async def get_meeting_details_from_uuid(meeting_uuid: str, account_type: Literal["primary", "personal"] = "primary") -> Dict[str, Any]:
+    """
+    Get meeting details from Zoom API using meeting UUID.
+    
+    Args:
+        meeting_uuid: UUID of the meeting
+        account_type: Type of account to use ("primary" or "personal")
+        
+    Returns:
+        Dictionary with meeting information
+    """
+    try:
+        token = get_oauth_token(account_type)
+        
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+        
+        encoded_uuid = urllib.parse.quote(meeting_uuid.rstrip('='))
+        url = f"{config.ZOOM_BASE_URL}/past_meetings/{encoded_uuid}"
+        
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        
+        return response.json()
+    
+    except Exception as e:
+        logger.error(f"Error getting meeting details from uuid: {e}")
+        raise
+ 
