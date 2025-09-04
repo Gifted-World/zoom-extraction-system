@@ -894,6 +894,18 @@ class SimpleZoomExtractor:
                         logger.warning("Failed to update session report")
                 except Exception as e:
                     logger.error(f"Error updating session report: {e}")
+                
+                # Update consolidated attendance spreadsheet
+                try:
+                    from scripts.create_attendance_spreadsheet import AttendanceSpreadsheetManager
+                    attendance_manager = AttendanceSpreadsheetManager()
+                    attendance_sheet_url = attendance_manager.update_attendance_spreadsheet()
+                    if attendance_sheet_url:
+                        logger.info(f"Updated attendance spreadsheet: {attendance_sheet_url}")
+                    else:
+                        logger.warning("Failed to update attendance spreadsheet")
+                except Exception as e:
+                    logger.error(f"Error updating attendance spreadsheet: {e}")
             
         except Exception as e:
             logger.error(f"Error in daily extraction: {e}")

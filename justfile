@@ -27,6 +27,15 @@ run-personal:
 run-admin:
     python scripts/extract_admin_videos.py
 
+catch-up:
+    python scripts/catch_up_extraction.py
+
+catch-up-personal:
+    python scripts/catch_up_extraction.py --account personal
+
+catch-up-admin:
+    python scripts/catch_up_extraction.py --account admin
+
 # Verification and monitoring
 verify-sync:
     python scripts/verify_drive_sync.py
@@ -34,9 +43,24 @@ verify-sync:
 check-storage:
     python scripts/check_personal_storage.py
 
+update-attendance:
+    python scripts/create_attendance_spreadsheet.py
+
 # Cron and scheduling
 setup-cron:
     ./scripts/cron/setup_launchd_jobs.sh
+
+setup-persistent:
+    ./scripts/cron/setup_persistent_jobs.sh
+
+setup-auto-recovery:
+    ./scripts/cron/setup_auto_recovery.sh
+
+setup-complete:
+    @echo "🚀 Setting up COMPLETE automated Zoom extraction system..."
+    ./scripts/cron/setup_persistent_jobs.sh
+    ./scripts/cron/setup_auto_recovery.sh
+    @echo "✅ Complete setup finished! System is now fully automated and resilient."
 
 start-scheduler:
     nohup ./scripts/cron/daily_scheduler.sh > /dev/null 2>&1 &
@@ -62,10 +86,14 @@ clean-temp:
 default:
     @echo "Available commands:"
     @echo "  git-status, git-add, git-commit <message>, git-push, git-pull"
-    @echo "  daily-extraction, run-personal, run-admin"
-    @echo "  verify-sync, check-storage"
-    @echo "  setup-cron, start-scheduler, stop-scheduler"
+    @echo "  daily-extraction, run-personal, run-admin, catch-up, catch-up-personal, catch-up-admin"
+    @echo "  verify-sync, check-storage, update-attendance"
+    @echo "  setup-cron, setup-persistent, setup-auto-recovery, setup-complete"
+    @echo "  start-scheduler, stop-scheduler"
     @echo "  test-auth, test-admin"
     @echo "  clean-logs, clean-temp"
     @echo ""
     @echo "Example: just git-commit 'Update extraction logic'"
+
+
+

@@ -48,6 +48,14 @@ EMAIL_RECIPIENTS = os.getenv('EMAIL_RECIPIENTS', '').split(',')
 EMAIL_SMTP_SERVER = os.getenv('EMAIL_SMTP_SERVER', 'smtp.gmail.com')
 EMAIL_SMTP_PORT = int(os.getenv('EMAIL_SMTP_PORT', 587))
 
+# Gmail configuration (for notification emails)
+GMAIL_USERNAME = os.getenv('GMAIL_USERNAME')
+GMAIL_APP_PASSWORD = os.getenv('GMAIL_APP_PASSWORD')
+
+# Folder configuration
+PERSONAL_DRIVE_FOLDER_ID = os.getenv('PERSONAL_DRIVE_FOLDER_ID')
+PRIMARY_DRIVE_FOLDER_ID = os.getenv('PRIMARY_DRIVE_FOLDER_ID')
+
 # Report configuration
 ZOOM_REPORT_ID = os.getenv('ZOOM_REPORT_ID')
 

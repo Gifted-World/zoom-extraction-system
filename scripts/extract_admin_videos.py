@@ -46,7 +46,8 @@ logger.addHandler(file_handler)
 logger.addHandler(console_handler)
 
 # Override Google Drive root folder with admin target folder
-TARGET_DRIVE_FOLDER = "1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH"
+# Use specific primary folder ID if available, otherwise fallback to default
+TARGET_DRIVE_FOLDER = os.getenv('PRIMARY_DRIVE_FOLDER_ID', '1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH')
 
 class AdminZoomExtractor:
     def __init__(self, skip_videos=False):

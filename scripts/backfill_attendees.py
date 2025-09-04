@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Any
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from app.services.zoom_client import get_meeting_participants, get_meeting_details_from_uuid
+from app.services.zoom_client import get_meeting_participants
 from app.services.drive_manager import get_drive_service, upload_content
 from scripts.simple_daily_extraction import SimpleZoomExtractor
 
@@ -74,8 +74,8 @@ class AttendeeBackfiller:
                 logger.warning(f"Skipping session due to missing meeting_uuid: {session.get('meeting_topic')}")
                 return
 
-            meeting_details = await get_meeting_details_from_uuid(meeting_uuid, account_type)
-            meeting_id = meeting_details.get("id")
+            # Use meeting_uuid directly as meeting_id for the participants API
+            meeting_id = meeting_uuid
 
             if not all([meeting_id, session_folder_id]):
                 logger.warning(f"Skipping session due to missing data: {session.get('meeting_topic')}")

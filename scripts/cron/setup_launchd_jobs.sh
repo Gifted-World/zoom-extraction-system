@@ -36,6 +36,10 @@ cat > ~/Library/LaunchAgents/com.genwise.personal.zoom.extraction.plist << EOF
     <string>$LOG_DIR/personal_launchd_error.log</string>
     <key>RunAtLoad</key>
     <false/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>LaunchOnlyOnce</key>
+    <false/>
 </dict>
 </plist>
 EOF
@@ -64,6 +68,10 @@ cat > ~/Library/LaunchAgents/com.genwise.admin.zoom.extraction.plist << EOF
     <key>StandardErrorPath</key>
     <string>$LOG_DIR/admin_launchd_error.log</string>
     <key>RunAtLoad</key>
+    <false/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>LaunchOnlyOnce</key>
     <false/>
 </dict>
 </plist>
