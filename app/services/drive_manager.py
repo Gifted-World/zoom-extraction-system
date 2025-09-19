@@ -34,7 +34,8 @@ async def create_folder_structure(
     course_name: str,
     session_number: int,
     session_name: str,
-    session_date: str
+    session_date: str,
+    root_folder_id: str = None
 ) -> Dict[str, str]:
     """
     Create the folder structure in Google Drive.
@@ -50,20 +51,24 @@ async def create_folder_structure(
     """
     try:
         service = get_drive_service()
-        
+
+        # Use provided root folder ID or fall back to config default
+        actual_root_folder = root_folder_id or config.GOOGLE_DRIVE_ROOT_FOLDER
+
         # Format folder names based on templates
         course_folder_name = config.FOLDER_STRUCTURE["course_folder"].format(course_name=course_name)
-        
+
         # For session folder, include session number only if it's greater than 0
         if session_number > 0:
             session_folder_display_name = f"Session_{session_number}_{session_name}_{session_date}"
         else:
             session_folder_display_name = f"{session_name}_{session_date}"
-            
+
         # Check if course folder exists
         if config.USE_SHARED_DRIVE:
             # When using a shared drive
-            query = f"name = '{course_folder_name}' and mimeType = 'application/vnd.google-apps.folder' and '{config.GOOGLE_DRIVE_ROOT_FOLDER}' in parents and trashed = false"
+            escaped_course_name = course_folder_name.replace("'", "\\'")
+            query = f"name = '{escaped_course_name}' and mimeType = 'application/vnd.google-apps.folder' and '{actual_root_folder}' in parents and trashed = false"
             results = service.files().list(
                 q=query,
                 corpora="drive",
@@ -73,7 +78,8 @@ async def create_folder_structure(
             ).execute()
         else:
             # When using My Drive
-            query = f"name = '{course_folder_name}' and mimeType = 'application/vnd.google-apps.folder' and '{config.GOOGLE_DRIVE_ROOT_FOLDER}' in parents and trashed = false"
+            escaped_course_name = course_folder_name.replace("'", "\\'")
+            query = f"name = '{escaped_course_name}' and mimeType = 'application/vnd.google-apps.folder' and '{actual_root_folder}' in parents and trashed = false"
             results = service.files().list(q=query).execute()
         
         if results.get('files'):
@@ -86,7 +92,7 @@ async def create_folder_structure(
                     'name': course_folder_name,
                     'mimeType': 'application/vnd.google-apps.folder',
                     'driveId': config.GOOGLE_SHARED_DRIVE_ID,
-                    'parents': [config.GOOGLE_DRIVE_ROOT_FOLDER]
+                    'parents': [actual_root_folder]
                 }
                 
                 course_folder = service.files().create(
@@ -98,7 +104,7 @@ async def create_folder_structure(
                 file_metadata = {
                     'name': course_folder_name,
                     'mimeType': 'application/vnd.google-apps.folder',
-                    'parents': [config.GOOGLE_DRIVE_ROOT_FOLDER]
+                    'parents': [actual_root_folder]
                 }
                 
                 course_folder = service.files().create(
@@ -111,7 +117,8 @@ async def create_folder_structure(
         
         # Check if session folder exists
         if config.USE_SHARED_DRIVE:
-            query = f"name = '{session_folder_display_name}' and mimeType = 'application/vnd.google-apps.folder' and '{course_folder_id}' in parents and trashed = false"
+            escaped_session_name = session_folder_display_name.replace("'", "\\'")
+            query = f"name = '{escaped_session_name}' and mimeType = 'application/vnd.google-apps.folder' and '{course_folder_id}' in parents and trashed = false"
             results = service.files().list(
                 q=query,
                 corpora="drive",
@@ -120,7 +127,8 @@ async def create_folder_structure(
                 supportsAllDrives=True
             ).execute()
         else:
-            query = f"name = '{session_folder_display_name}' and mimeType = 'application/vnd.google-apps.folder' and '{course_folder_id}' in parents and trashed = false"
+            escaped_session_name = session_folder_display_name.replace("'", "\\'")
+            query = f"name = '{escaped_session_name}' and mimeType = 'application/vnd.google-apps.folder' and '{course_folder_id}' in parents and trashed = false"
             results = service.files().list(q=query).execute()
         
         if results.get('files'):

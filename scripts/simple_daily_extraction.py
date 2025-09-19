@@ -264,9 +264,16 @@ class SimpleZoomExtractor:
                 # Handle MP4 video files
                 elif file_type == "MP4":
                     if "shared_screen_with_speaker_view" in recording_type:
-                        session_data["zoom_video_url"] = download_url
-                    elif "zoom_video_url" not in session_data: # Fallback to other MP4 types
-                        session_data["zoom_video_url"] = download_url
+                        session_data["video_download_url"] = download_url
+                        session_data["video_filename"] = "recording_with_speaker.mp4"
+                    elif "video_download_url" not in session_data: # Fallback to other MP4 types
+                        session_data["video_download_url"] = download_url
+                        session_data["video_filename"] = f"recording_{recording_type}.mp4"
+
+                # Handle M4A audio files
+                elif file_type == "M4A":
+                    session_data["audio_download_url"] = download_url
+                    session_data["audio_filename"] = "audio_recording.m4a"
             
             return session_data
             
@@ -301,15 +308,107 @@ class SimpleZoomExtractor:
             )
             file_urls["metadata"] = file_id.get("webViewLink", "")
             
-            # Save Zoom video URL
-            if session_data.get("zoom_video_url"):
-                file_id = await upload_content(
-                    content=session_data["zoom_video_url"],
-                    folder_id=session_folder_id,
-                    file_name=config.FOLDER_STRUCTURE["files"]["zoom_video_url"],
-                    mime_type="text/plain"
-                )
-                file_urls["zoom_video_url"] = file_id.get("webViewLink", "")
+            # Download and save video file (MP4)
+            if session_data.get("video_download_url"):
+                try:
+                    token = get_oauth_token(session_data.get("account_type", "primary"))
+                    video_filename = session_data.get("video_filename", "recording_video.mp4")
+
+                    # Add access token to the download URL
+                    download_url = session_data["video_download_url"]
+                    separator = "&" if "?" in download_url else "?"
+                    download_url_with_token = f"{download_url}{separator}access_token={token}"
+
+                    logger.info(f"Downloading video file: {video_filename}")
+                    response = requests.get(download_url_with_token, stream=True)
+
+                    if response.status_code == 200:
+                        total_size = int(response.headers.get('content-length', 0))
+                        size_mb = total_size / (1024 * 1024)
+                        logger.info(f"Video file size: {size_mb:.2f} MB")
+
+                        # Save video to temp file
+                        video_path = os.path.join(self.temp_dir, video_filename)
+                        downloaded_size = 0
+                        last_logged_progress = -1
+
+                        with open(video_path, 'wb') as f:
+                            for chunk in response.iter_content(chunk_size=8192):
+                                if chunk:
+                                    f.write(chunk)
+                                    downloaded_size += len(chunk)
+
+                                    # Log progress for large files every 20%
+                                    if size_mb > 10:
+                                        progress = int((downloaded_size / total_size) * 100)
+                                        if progress >= last_logged_progress + 20:
+                                            logger.info(f"Video download progress: {progress}%")
+                                            last_logged_progress = progress
+
+                        # Upload to Google Drive
+                        file_id = await upload_file(
+                            file_path=video_path,
+                            folder_id=session_folder_id,
+                            file_name=video_filename,
+                            mime_type="video/mp4"
+                        )
+                        file_urls["video"] = file_id.get("webViewLink", "")
+                        logger.info(f"Video file downloaded and uploaded successfully: {video_filename}")
+                    else:
+                        logger.warning(f"Failed to download video file: {response.status_code}")
+                except Exception as e:
+                    logger.error(f"Error downloading video file: {e}")
+
+            # Download and save audio file (M4A)
+            if session_data.get("audio_download_url"):
+                try:
+                    token = get_oauth_token(session_data.get("account_type", "primary"))
+                    audio_filename = session_data.get("audio_filename", "audio_recording.m4a")
+
+                    # Add access token to the download URL
+                    download_url = session_data["audio_download_url"]
+                    separator = "&" if "?" in download_url else "?"
+                    download_url_with_token = f"{download_url}{separator}access_token={token}"
+
+                    logger.info(f"Downloading audio file: {audio_filename}")
+                    response = requests.get(download_url_with_token, stream=True)
+
+                    if response.status_code == 200:
+                        total_size = int(response.headers.get('content-length', 0))
+                        size_mb = total_size / (1024 * 1024)
+                        logger.info(f"Audio file size: {size_mb:.2f} MB")
+
+                        # Save audio to temp file
+                        audio_path = os.path.join(self.temp_dir, audio_filename)
+                        downloaded_size = 0
+                        last_logged_progress = -1
+
+                        with open(audio_path, 'wb') as f:
+                            for chunk in response.iter_content(chunk_size=8192):
+                                if chunk:
+                                    f.write(chunk)
+                                    downloaded_size += len(chunk)
+
+                                    # Log progress for large files every 20%
+                                    if size_mb > 10:
+                                        progress = int((downloaded_size / total_size) * 100)
+                                        if progress >= last_logged_progress + 20:
+                                            logger.info(f"Audio download progress: {progress}%")
+                                            last_logged_progress = progress
+
+                        # Upload to Google Drive
+                        file_id = await upload_file(
+                            file_path=audio_path,
+                            folder_id=session_folder_id,
+                            file_name=audio_filename,
+                            mime_type="audio/mp4"
+                        )
+                        file_urls["audio"] = file_id.get("webViewLink", "")
+                        logger.info(f"Audio file downloaded and uploaded successfully: {audio_filename}")
+                    else:
+                        logger.warning(f"Failed to download audio file: {response.status_code}")
+                except Exception as e:
+                    logger.error(f"Error downloading audio file: {e}")
             
             # Download and save transcript (VTT file)
             if session_data.get("transcript_url"):
@@ -407,12 +506,19 @@ class SimpleZoomExtractor:
             
             # Create folder structure
             course_name = session_data["meeting_topic"].split(" - ")[0] if " - " in session_data["meeting_topic"] else session_data["meeting_topic"]
-            
+
+            # Determine root folder based on account type
+            if session_data.get("account_type") == "personal":
+                root_folder_id = config.PERSONAL_DRIVE_FOLDER_ID
+            else:
+                root_folder_id = config.PRIMARY_DRIVE_FOLDER_ID
+
             folder_structure = await create_folder_structure(
                 course_name=course_name,
                 session_number=0,  # No session numbers for now
                 session_name=session_data["meeting_topic"],
-                session_date=session_data["meeting_date"]
+                session_date=session_data["meeting_date"],
+                root_folder_id=root_folder_id
             )
             
             session_folder_id = folder_structure["session_folder_id"]

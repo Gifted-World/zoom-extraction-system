@@ -260,20 +260,14 @@ class PersonalZoomExtractor:
             safe_course_name = course_name.replace("'", "")
             safe_session_name = session_name.replace("'", "")
             
-            # Create folder structure (override root folder with target folder)
-            # Hack: Save original root folder, replace temporarily, then restore
-            original_root_folder = config.GOOGLE_DRIVE_ROOT_FOLDER
-            config.GOOGLE_DRIVE_ROOT_FOLDER = TARGET_DRIVE_FOLDER
-            
+            # Create folder structure using personal-specific root folder
             folder_structure = await create_folder_structure(
                 course_name=safe_course_name,
                 session_number=0,
                 session_name=safe_session_name,
-                session_date=session_date
+                session_date=session_date,
+                root_folder_id=config.PERSONAL_DRIVE_FOLDER_ID
             )
-            
-            # Restore original root folder
-            config.GOOGLE_DRIVE_ROOT_FOLDER = original_root_folder
             
             session_folder_id = folder_structure["session_folder_id"]
             
