@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenWise Zoom Extraction Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .account-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .account-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+
+        .account-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .account-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-right: 1rem;
+            color: white;
+        }
+
+        .admin-icon {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .personal-icon {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .account-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .account-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .filter-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-dropdown {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-dropdown:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .links-grid {
+            display: grid;
+            gap: 0.75rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .link-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 8px;
+            text-decoration: none;
+            color: #667eea;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .link-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+
+        .link-content {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        .link-icon {
+            margin-right: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .link-details {
+            flex: 1;
+        }
+
+        .link-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .link-meta {
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .link-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            border: none;
+            border-radius: 6px;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+
+        .footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 GenWise Zoom Dashboard</h1>
+            <p>Real-time access to all recorded sessions with account-specific organization</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalSessions">19</div>
+                <div class="stat-label">Total Course Folders</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="sowmyaCourses">7</div>
+                <div class="stat-label">Sowmya's Courses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="jananiCourses">5</div>
+                <div class="stat-label">Janani's Courses</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Admin Accounts -->
+            <div class="account-card">
+                <div class="account-header">
+                    <div class="account-icon admin-icon">👥</div>
+                    <div>
+                        <div class="account-title">Admin Accounts</div>
+                        <div class="account-subtitle">Primary extraction system</div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <select class="filter-dropdown" id="adminFilter" onchange="filterAdminContent()">
+                        <option value="all">All Admin Content</option>
+                        <option value="sowmya@genwise.in">Sowmya's Sessions</option>
+                        <option value="janani@genwise.in">Janani's Sessions</option>
+                        <option value="folders">Course Folders</option>
+                    </select>
+                </div>
+
+                <div class="links-grid" id="adminLinks">
+                    <a href="https://drive.google.com/drive/folders/1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH" class="link-item" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">📁</span>
+                            <div class="link-details">
+                                <div class="link-title">Admin Root Folder</div>
+                                <div class="link-meta">Main folder containing all admin recordings</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <!-- Course Folders with sub-account tags -->
+                    <a href="https://drive.google.com/drive/folders/1XqwWwNo0u_mKEsJfjRb4E_1s2G_n4GCQ" class="link-item course-folder sowmya-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">📐</span>
+                            <div class="link-details">
+                                <div class="link-title">M3 - Middle School Math</div>
+                                <div class="link-meta">Host: sowmya@genwise.in • Teacher training</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <a href="https://drive.google.com/drive/folders/1q-yhaSQZq4e1_ATwo3AmcFofqqH4T3mV" class="link-item course-folder mixed-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">🎓</span>
+                            <div class="link-details">
+                                <div class="link-title">My Misconception Mentor</div>
+                                <div class="link-meta">Hosts: sowmya & janani • Math training</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <a href="https://drive.google.com/drive/folders/119zoqu8ElAKZDqHxcenFBIJ8e_I3SPyQ" class="link-item course-folder janani-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">🏆</span>
+                            <div class="link-details">
+                                <div class="link-title">Convocation Gifted Summer Program</div>
+                                <div class="link-meta">Host: janani@genwise.in • Gifted program</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <a href="https://drive.google.com/drive/folders/1_LZzlyvVLE-t1__69WQPQAc0z5A0OPvl" class="link-item course-folder sowmya-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">🧠</span>
+                            <div class="link-details">
+                                <div class="link-title">Think Like a Topper</div>
+                                <div class="link-meta">Host: sowmya@genwise.in • Exam success</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <!-- Additional courses -->
+                    <a href="#" class="link-item course-folder janani-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">📚</span>
+                            <div class="link-details">
+                                <div class="link-title">LMS for M3 Math September</div>
+                                <div class="link-meta">Host: janani@genwise.in • Math LMS</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <a href="#" class="link-item course-folder janani-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">👨‍👩‍👧‍👦</span>
+                            <div class="link-details">
+                                <div class="link-title">Parent Hour: GenWise TNP365</div>
+                                <div class="link-meta">Host: janani@genwise.in • Parent meetings</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <a href="#" class="link-item course-folder sowmya-course" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">⏰</span>
+                            <div class="link-details">
+                                <div class="link-title">Teacher's Hours - Middle School</div>
+                                <div class="link-meta">Host: sowmya@genwise.in • Teacher meetings</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <div class="link-item sowmya-session hidden" style="opacity: 0.6;">
+                        <div class="link-content">
+                            <span class="link-icon">🔍</span>
+                            <div class="link-details">
+                                <div class="link-title">Sowmya's Sessions</div>
+                                <div class="link-meta">Browse sessions directly in the course folders above</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="link-item janani-session hidden" style="opacity: 0.6;">
+                        <div class="link-content">
+                            <span class="link-icon">🔍</span>
+                            <div class="link-details">
+                                <div class="link-title">Janani's Sessions</div>
+                                <div class="link-meta">Browse sessions directly in the course folders above</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Account -->
+            <div class="account-card">
+                <div class="account-header">
+                    <div class="account-icon personal-icon">👤</div>
+                    <div>
+                        <div class="account-title">Personal Account</div>
+                        <div class="account-subtitle">Individual recordings</div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <select class="filter-dropdown" id="personalFilter" onchange="filterPersonalContent()">
+                        <option value="all">All Personal Content</option>
+                        <option value="recent">Recent Sessions</option>
+                        <option value="folders">Course Folders</option>
+                    </select>
+                </div>
+
+                <div class="links-grid" id="personalLinks">
+                    <a href="https://drive.google.com/drive/folders/19qJC5y1HP7OZuia3KzaCWN7BDCwVl1x9" class="link-item" target="_blank">
+                        <div class="link-content">
+                            <span class="link-icon">📁</span>
+                            <div class="link-details">
+                                <div class="link-title">Personal Root Folder</div>
+                                <div class="link-meta">Main folder for personal recordings</div>
+                            </div>
+                        </div>
+                        <div class="link-actions">
+                            <span class="action-btn" title="Open in Drive">🔗</span>
+                        </div>
+                    </a>
+
+                    <div class="link-item" style="opacity: 0.6; pointer-events: none;">
+                        <div class="link-content">
+                            <span class="link-icon">💤</span>
+                            <div class="link-details">
+                                <div class="link-title">No Recent Sessions</div>
+                                <div class="link-meta">Personal account has no recent recordings</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="footer">
+            <p>Last updated: September 20, 2025 • Automated extraction running daily at 1:00 AM & 3:00 AM IST</p>
+            <p style="margin-top: 0.5rem;">✅ All duplicates cleaned • 19 unique course folders in admin directory</p>
+        </div>
+    </div>
+
+    <script>
+        function filterAdminContent() {
+            const filter = document.getElementById('adminFilter').value;
+            const allCourses = document.querySelectorAll('.course-folder');
+            const sowmyaCourses = document.querySelectorAll('.sowmya-course');
+            const jananiCourses = document.querySelectorAll('.janani-course');
+            const mixedCourses = document.querySelectorAll('.mixed-course');
+            const sowmyaInfo = document.querySelectorAll('.sowmya-session');
+            const jananiInfo = document.querySelectorAll('.janani-session');
+
+            // Hide all filterable items first
+            allCourses.forEach(item => item.classList.add('hidden'));
+            sowmyaInfo.forEach(item => item.classList.add('hidden'));
+            jananiInfo.forEach(item => item.classList.add('hidden'));
+
+            // Show items based on filter
+            switch(filter) {
+                case 'all':
+                    allCourses.forEach(item => item.classList.remove('hidden'));
+                    break;
+                case 'sowmya@genwise.in':
+                    sowmyaCourses.forEach(item => item.classList.remove('hidden'));
+                    mixedCourses.forEach(item => item.classList.remove('hidden'));
+                    break;
+                case 'janani@genwise.in':
+                    jananiCourses.forEach(item => item.classList.remove('hidden'));
+                    mixedCourses.forEach(item => item.classList.remove('hidden'));
+                    break;
+                case 'folders':
+                    allCourses.forEach(item => item.classList.remove('hidden'));
+                    break;
+            }
+        }
+
+        function filterPersonalContent() {
+            const filter = document.getElementById('personalFilter').value;
+            // Personal account filtering logic would go here
+            // Currently showing placeholder since no personal content exists
+        }
+
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default filter states
+            filterAdminContent();
+            filterPersonalContent();
+        });
+    </script>
+</body>
+</html>

@@ -17,6 +17,45 @@ git-push:
 git-pull:
     git pull origin main
 
+# Dashboard
+create-dashboard:
+    @echo "Creating auto-generated course dashboard..."
+    python scripts/dashboard/generate_course_tabs.py
+
+update-dashboard:
+    @echo "Updating dashboard with latest attendance data..."
+    python scripts/dashboard/create_accurate_dashboard.py
+
+# WordPress Automation
+publish-wordpress:
+    @echo "Publishing M3 dashboard to WordPress automatically..."
+    python scripts/wordpress_curl_solution.py
+
+update-wordpress-ready:
+    @echo "Preparing WordPress dashboard for easy upload..."
+    python scripts/wordpress_dashboard_helper.py
+
+prepare-wordpress:
+    @echo "Generating WordPress-ready dashboard with upload instructions..."
+    python scripts/wordpress_dashboard_helper.py
+
+# M3 Sep 2025 Automation
+send-mentor-emails program:
+    @echo "Sending attendance report to {{program}} mentor..."
+    python scripts/automation/mentor_notification_system.py --send --program "{{program}}"
+
+send-all-mentor-emails:
+    @echo "Sending attendance reports to all mentors..."
+    python scripts/automation/mentor_notification_system.py --send-all
+
+generate-school-reports session:
+    @echo "Generating school-wise reports for session {{session}}..."
+    python scripts/automation/mentor_notification_system.py --school-report --session {{session}}
+
+test-notification-system:
+    @echo "Testing M3 notification system..."
+    python scripts/automation/mentor_notification_system.py
+
 # Daily operations
 daily-extraction:
     ./scripts/cron/daily_scheduler.sh

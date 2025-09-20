@@ -17,7 +17,8 @@ import requests
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from app.services.drive_manager import create_folder_structure, upload_file, get_drive_service
+from app.services.drive_manager import create_folder_structure, upload_file, get_drive_service, create_m3_session_folder
+from app.services.m3_detector import M3SessionDetector
 
 # Set up logging
 # Create both detailed log file and simpler console output
@@ -56,6 +57,7 @@ class AdminZoomExtractor:
         self.processed_file = "processed_admin_meetings.json"
         self.processed_meetings = self._load_processed_meetings()
         self.skip_videos = skip_videos  # Option to skip large video files
+        self.m3_detector = M3SessionDetector()  # Initialize M3 session detector
         
     def _load_processed_meetings(self):
         """Load list of already processed meetings"""
@@ -372,20 +374,41 @@ class AdminZoomExtractor:
             if meeting_num > 1:  # Don't print progress indicator for first item as we already showed "Processing X recordings"
                 print(f"Processing {meeting_num}/{total_meetings}: {topic}")
             
-            # Fix folder names that might cause issues with Google Drive API
-            safe_course_name = course_name.replace("'", "")
-            safe_session_name = session_name.replace("'", "")
-            
-            # Create folder structure using admin-specific root folder
-            folder_structure = await create_folder_structure(
-                course_name=safe_course_name,
-                session_number=0,
-                session_name=safe_session_name,
-                session_date=session_date,
-                root_folder_id=config.PRIMARY_DRIVE_FOLDER_ID
-            )
-            
-            session_folder_id = folder_structure["session_folder_id"]
+            # Check if this is an M3 session
+            m3_info = self.m3_detector.detect_m3_session(topic)
+
+            if m3_info.is_m3:
+                logger.info(f"🎯 M3 session detected: {m3_info.subject} - {m3_info.session_type} {m3_info.session_number}")
+                logger.info(f"   M3 folder path: {m3_info.folder_path}")
+
+                # Use M3-specific folder creation
+                folder_structure = await create_m3_session_folder(
+                    session_title=topic,
+                    session_date=session_date,
+                    root_folder_id=config.PRIMARY_DRIVE_FOLDER_ID
+                )
+
+                session_folder_id = folder_structure["session_folder_id"]
+                logger.info(f"✅ M3 folder created: {folder_structure['folder_path']}")
+
+            else:
+                # Regular session - use standard folder creation
+                logger.debug(f"Regular session (not M3): {topic}")
+
+                # Fix folder names that might cause issues with Google Drive API
+                safe_course_name = course_name.replace("'", "")
+                safe_session_name = session_name.replace("'", "")
+
+                # Create folder structure using admin-specific root folder
+                folder_structure = await create_folder_structure(
+                    course_name=safe_course_name,
+                    session_number=0,
+                    session_name=safe_session_name,
+                    session_date=session_date,
+                    root_folder_id=config.PRIMARY_DRIVE_FOLDER_ID
+                )
+
+                session_folder_id = folder_structure["session_folder_id"]
             
             # Process all files
             files_uploaded = []

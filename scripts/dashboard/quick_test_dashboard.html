@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenWise Analytics Dashboard - Test Version</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .last-updated {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-change {
+            font-size: 14px;
+            color: #10b981;
+        }
+
+        .stat-change.negative {
+            color: #ef4444;
+        }
+
+        .primary-math { border-left: 4px solid #4285F4; }
+        .ms-math { border-left: 4px solid #34A853; }
+        .students { border-left: 4px solid #FBBC04; }
+        .schools { border-left: 4px solid #EA4335; }
+
+        .dashboard-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .schools-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schools-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .schools-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .schools-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .attendance-bar {
+            display: inline-block;
+            width: 100px;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .attendance-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            transition: width 0.5s ease;
+        }
+
+        .chart-placeholder {
+            background: #f8f9fa;
+            border: 2px dashed #e0e0e0;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            color: #999;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .chart-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .filters {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #5a67d8;
+        }
+
+        .embed-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .embed-placeholder {
+            background: #f0f4f8;
+            border: 3px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 60px 20px;
+            text-align: center;
+            color: #718096;
+        }
+
+        .embed-placeholder h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #4a5568;
+        }
+
+        .embed-placeholder p {
+            margin-bottom: 20px;
+        }
+
+        .embed-url-input {
+            width: 60%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        iframe {
+            width: 100%;
+            border: none;
+            border-radius: 8px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 50px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .embed-url-input {
+                width: 100%;
+            }
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>GenWise Course Analytics Dashboard</h1>
+            <p class="subtitle">Real-time attendance tracking and performance analytics</p>
+            <span class="last-updated">Last updated: <span id="lastUpdate"></span></span>
+        </header>
+
+        <!-- Key Metrics -->
+        <div class="stats-grid">
+            <div class="stat-card primary-math">
+                <div class="stat-label">Primary Math Attendance</div>
+                <div class="stat-value">84.6%</div>
+                <div class="stat-change">↑ 30.8% from last week</div>
+            </div>
+
+            <div class="stat-card ms-math">
+                <div class="stat-label">Middle School Math</div>
+                <div class="stat-value">85.7%</div>
+                <div class="stat-change">↑ New program</div>
+            </div>
+
+            <div class="stat-card students">
+                <div class="stat-label">Active Students</div>
+                <div class="stat-value">129</div>
+                <div class="stat-change">Across 4 programs</div>
+            </div>
+
+            <div class="stat-card schools">
+                <div class="stat-label">Partner Schools</div>
+                <div class="stat-value">15+</div>
+                <div class="stat-change">3 major institutions</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="dashboard-section">
+            <h2>Dashboard Controls</h2>
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Date Range</label>
+                    <input type="date" id="startDate" value="2025-09-01">
+                </div>
+                <div class="filter-group">
+                    <label>To</label>
+                    <input type="date" id="endDate" value="2025-09-16">
+                </div>
+                <div class="filter-group">
+                    <label>Program</label>
+                    <select id="programFilter">
+                        <option value="all">All Programs</option>
+                        <option value="primary-math">Primary Math</option>
+                        <option value="ms-math">Middle School Math</option>
+                        <option value="primary-science">Primary Science</option>
+                        <option value="ms-science">MS Science</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>School</label>
+                    <select id="schoolFilter">
+                        <option value="all">All Schools</option>
+                        <option value="sns">SNS School</option>
+                        <option value="sanskriti">Sanskriti</option>
+                        <option value="psbb">PSBB Schools</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="applyFilters()">Apply Filters</button>
+            </div>
+        </div>
+
+        <!-- School Performance Table -->
+        <div class="dashboard-section">
+            <h2>School Performance Summary</h2>
+            <table class="schools-table">
+                <thead>
+                    <tr>
+                        <th>School Name</th>
+                        <th>Students</th>
+                        <th>Sessions</th>
+                        <th>Attendance Rate</th>
+                        <th>Engagement</th>
+                        <th>Last Session</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SNS School</strong></td>
+                        <td>23</td>
+                        <td>8</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 87%"></div>
+                            </div>
+                            87%
+                        </td>
+                        <td>High</td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sanskriti The Gurukul</strong></td>
+                        <td>18</td>
+                        <td>8</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 83%"></div>
+                            </div>
+                            83%
+                        </td>
+                        <td>High</td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PSBB Schools</strong></td>
+                        <td>6</td>
+                        <td>7</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 79%"></div>
+                            </div>
+                            79%
+                        </td>
+                        <td>Medium</td>
+                        <td>Sep 12, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Other Schools</strong></td>
+                        <td>82</td>
+                        <td>6</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 75%"></div>
+                            </div>
+                            75%
+                        </td>
+                        <td>Medium</td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Chart Placeholders -->
+        <div class="dashboard-section">
+            <h2>Attendance Trends</h2>
+            <div class="chart-placeholder">
+                <div class="chart-icon">📊</div>
+                <h3>Time Series Chart</h3>
+                <p>This will display attendance trends over time when connected to Google Data Studio</p>
+            </div>
+        </div>
+
+        <!-- Google Data Studio Embed -->
+        <div class="embed-container">
+            <h2>Google Data Studio Dashboard</h2>
+            <div id="embedArea" class="embed-placeholder">
+                <h3>Connect Your Data Studio Dashboard</h3>
+                <p>Enter your Google Data Studio embed URL to display the live dashboard</p>
+                <input type="url"
+                       id="embedUrl"
+                       class="embed-url-input"
+                       placeholder="https://datastudio.google.com/embed/reporting/...">
+                <br>
+                <button class="btn" onclick="embedDataStudio()">Embed Dashboard</button>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn" onclick="exportData()">Export to CSV</button>
+            <button class="btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1QM1ewE6GbPxX0iiqdW0XbSXjBB4bGhgxbYp84Dn8xO8', '_blank')">
+                View Raw Data
+            </button>
+            <button class="btn" onclick="refreshDashboard()">Refresh Dashboard</button>
+        </div>
+
+        <div class="footer">
+            <p>GenWise Education Analytics System © 2025</p>
+            <p>Powered by automated Zoom extraction with Google Drive integration</p>
+        </div>
+    </div>
+
+    <script>
+        // Update last refresh time
+        function updateLastRefresh() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleString();
+        }
+        updateLastRefresh();
+
+        // Apply filters
+        function applyFilters() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const program = document.getElementById('programFilter').value;
+            const school = document.getElementById('schoolFilter').value;
+
+            console.log('Applying filters:', { startDate, endDate, program, school });
+            alert('Filters applied! In production, this would update the dashboard data.');
+        }
+
+        // Embed Data Studio
+        function embedDataStudio() {
+            const url = document.getElementById('embedUrl').value;
+            if (!url) {
+                alert('Please enter a valid Google Data Studio embed URL');
+                return;
+            }
+
+            const embedArea = document.getElementById('embedArea');
+            embedArea.innerHTML = `
+                <iframe
+                    src="${url}"
+                    width="100%"
+                    height="800"
+                    frameborder="0"
+                    style="border:0"
+                    allowfullscreen
+                    sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox">
+                </iframe>
+            `;
+
+            // Save to localStorage for persistence
+            localStorage.setItem('genwiseDataStudioUrl', url);
+        }
+
+        // Load saved embed URL on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedUrl = localStorage.getItem('genwiseDataStudioUrl');
+            if (savedUrl) {
+                document.getElementById('embedUrl').value = savedUrl;
+                // Auto-embed if URL was previously saved
+                // embedDataStudio();
+            }
+        });
+
+        // Export data
+        function exportData() {
+            const csvContent = `School,Students,Sessions,Attendance Rate
+SNS School,23,8,87%
+Sanskriti The Gurukul,18,8,83%
+PSBB Schools,6,7,79%
+Other Schools,82,6,75%`;
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `genwise_attendance_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Refresh dashboard
+        function refreshDashboard() {
+            // Add loading state
+            document.querySelectorAll('.stat-value').forEach(el => {
+                el.classList.add('loading');
+            });
+
+            // Simulate refresh
+            setTimeout(() => {
+                document.querySelectorAll('.stat-value').forEach(el => {
+                    el.classList.remove('loading');
+                });
+                updateLastRefresh();
+                alert('Dashboard refreshed successfully!');
+            }, 1500);
+        }
+
+        // Auto-refresh every 5 minutes
+        setInterval(() => {
+            updateLastRefresh();
+        }, 300000);
+    </script>
+</body>
+</html>

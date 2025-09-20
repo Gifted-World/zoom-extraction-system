@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenWise Analytics Dashboard - September 2025</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .last-updated {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-subtitle {
+            font-size: 14px;
+            color: #10b981;
+        }
+
+        .primary-math { border-left: 4px solid #4285F4; }
+        .ms-math { border-left: 4px solid #34A853; }
+        .primary-science { border-left: 4px solid #FBBC04; }
+        .ms-science { border-left: 4px solid #EA4335; }
+
+        .dashboard-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .filters {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            min-width: 150px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #5a67d8;
+        }
+
+        .schools-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .schools-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .schools-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .schools-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .attendance-bar {
+            display: inline-block;
+            width: 100px;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .attendance-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            transition: width 0.5s ease;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            padding: 8px 16px;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .participants-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .participants-table th {
+            background: #f8f9fa;
+            padding: 10px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .participants-table td {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .status-in-meeting {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .setup-guide {
+            background: #f0f4f8;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .code-block {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>GenWise Course Analytics Dashboard</h1>
+            <p class="subtitle">Sep 2025 Programs: Primary Math | Middle School Math | Primary Science | MS Science</p>
+            <span class="last-updated">Sessions from: Sep 2025 onwards</span>
+        </header>
+
+        <!-- Corrected Key Metrics -->
+        <div class="stats-grid">
+            <div class="stat-card primary-math">
+                <div class="stat-label">Primary Math</div>
+                <div class="stat-value">81</div>
+                <div class="stat-subtitle">Registered Participants (84.6% attendance rate)</div>
+            </div>
+
+            <div class="stat-card ms-math">
+                <div class="stat-label">Middle School Math</div>
+                <div class="stat-value">71</div>
+                <div class="stat-subtitle">Registered Participants (85.7% attendance rate)</div>
+            </div>
+
+            <div class="stat-card primary-science">
+                <div class="stat-label">Primary Science</div>
+                <div class="stat-value">Starting</div>
+                <div class="stat-subtitle">Sep 20, 2025</div>
+            </div>
+
+            <div class="stat-card ms-science">
+                <div class="stat-label">MS Science</div>
+                <div class="stat-value">Starting</div>
+                <div class="stat-subtitle">Sep 20, 2025</div>
+            </div>
+        </div>
+
+        <!-- Corrected Dashboard Controls -->
+        <div class="dashboard-section">
+            <h2>Dashboard Controls</h2>
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Program</label>
+                    <select id="programFilter">
+                        <option value="all">All September Programs</option>
+                        <option value="primary-math">Primary Math</option>
+                        <option value="ms-math">Middle School Math</option>
+                        <option value="primary-science">Primary Science (Starting Sep 20)</option>
+                        <option value="ms-science">MS Science (Starting Sep 20)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>School</label>
+                    <select id="schoolFilter">
+                        <option value="all">All Schools</option>
+                        <option value="sns">SNS School</option>
+                        <option value="sanskriti">Sanskriti The Gurukul</option>
+                        <option value="psbb">PSBB Schools</option>
+                        <option value="other">Other Schools</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Session Date</label>
+                    <select id="sessionDateFilter">
+                        <option value="all">All Sessions</option>
+                        <option value="2025-09-13">Sep 13, 2025</option>
+                        <option value="2025-09-14">Sep 14, 2025</option>
+                        <option value="2025-09-20">Sep 20, 2025</option>
+                        <option value="2025-09-27">Sep 27, 2025</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="applyFilters()">Apply Filters</button>
+            </div>
+        </div>
+
+        <!-- School Performance (Sep 13+ only) -->
+        <div class="dashboard-section">
+            <h2>School-Wise Details</h2>
+            <table class="schools-table">
+                <thead>
+                    <tr>
+                        <th>School Name</th>
+                        <th>Total Participants</th>
+                        <th>Active Participants</th>
+                        <th>Sessions Completed</th>
+                        <th>Current Session Attendance</th>
+                        <th>Cumulative Attendance</th>
+                        <th>Last Session</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>SNS School</strong></td>
+                        <td>23</td>
+                        <td>20</td>
+                        <td>1</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 87%"></div>
+                            </div>
+                            87%
+                        </td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 87%"></div>
+                            </div>
+                            87%
+                        </td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sanskriti The Gurukul</strong></td>
+                        <td>18</td>
+                        <td>15</td>
+                        <td>1 (Sep 13)</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 83%"></div>
+                            </div>
+                            83%
+                        </td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PSBB Schools</strong></td>
+                        <td>6</td>
+                        <td>5</td>
+                        <td>1 (Sep 13)</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 83%"></div>
+                            </div>
+                            83%
+                        </td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Other Schools</strong></td>
+                        <td>105</td>
+                        <td>89</td>
+                        <td>1 (Sep 13)</td>
+                        <td>
+                            <div class="attendance-bar">
+                                <div class="attendance-fill" style="width: 85%"></div>
+                            </div>
+                            85%
+                        </td>
+                        <td>Sep 13, 2025</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Lists Section -->
+        <div class="dashboard-section">
+            <h2>Detailed Lists</h2>
+            <div class="view-toggle">
+                <button class="toggle-btn active" onclick="showView('schools')">School List</button>
+                <button class="toggle-btn" onclick="showView('participants')">Participants by Program</button>
+            </div>
+
+            <div id="schoolsView" class="list-view">
+                <h3>Schools by Program Participation (Sep 13+ Sessions)</h3>
+                <table class="participants-table">
+                    <thead>
+                        <tr>
+                            <th>School Domain</th>
+                            <th>Primary Math</th>
+                            <th>MS Math</th>
+                            <th>Primary Science</th>
+                            <th>MS Science</th>
+                            <th>Total Registered</th>
+                            <th>Total Active</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>sns.edu.in</td>
+                            <td>12</td>
+                            <td>8</td>
+                            <td>TBD</td>
+                            <td>TBD</td>
+                            <td>23</td>
+                            <td>20</td>
+                        </tr>
+                        <tr>
+                            <td>sanskritithegurukul.in</td>
+                            <td>10</td>
+                            <td>6</td>
+                            <td>TBD</td>
+                            <td>TBD</td>
+                            <td>18</td>
+                            <td>15</td>
+                        </tr>
+                        <tr>
+                            <td>psbb.ac.in</td>
+                            <td>3</td>
+                            <td>2</td>
+                            <td>TBD</td>
+                            <td>TBD</td>
+                            <td>6</td>
+                            <td>5</td>
+                        </tr>
+                        <tr>
+                            <td>Other domains</td>
+                            <td>56</td>
+                            <td>55</td>
+                            <td>TBD</td>
+                            <td>TBD</td>
+                            <td>105</td>
+                            <td>89</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="participantsView" class="list-view" style="display: none;">
+                <h3>Sample Participants (in_meeting status, Sep 13+ sessions)</h3>
+                <table class="participants-table">
+                    <thead>
+                        <tr>
+                            <th>Participant Name</th>
+                            <th>Email Domain</th>
+                            <th>Program</th>
+                            <th>Sessions from Sep 13</th>
+                            <th>Status</th>
+                            <th>Last Join</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Participant A</td>
+                            <td>sns.edu.in</td>
+                            <td>Primary Math</td>
+                            <td>1/1</td>
+                            <td><span class="status-badge status-in-meeting">in_meeting</span></td>
+                            <td>Sep 13, 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Participant B</td>
+                            <td>sanskritithegurukul.in</td>
+                            <td>MS Math</td>
+                            <td>1/1</td>
+                            <td><span class="status-badge status-in-meeting">in_meeting</span></td>
+                            <td>Sep 13, 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Participant C</td>
+                            <td>psbb.ac.in</td>
+                            <td>Primary Math</td>
+                            <td>1/1</td>
+                            <td><span class="status-badge status-in-meeting">in_meeting</span></td>
+                            <td>Sep 13, 2025</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Google Data Studio Setup -->
+        <div class="dashboard-section">
+            <h2>Connect to Google Data Studio</h2>
+            <div class="setup-guide">
+                <h3>Data Studio Setup for September 13+ Sessions</h3>
+
+                <p><strong>1. Go to:</strong> https://datastudio.google.com</p>
+                <p><strong>2. Connect Data Sources:</strong></p>
+                <ul>
+                    <li><strong>Attendance Sheet:</strong> 1QM1ewE6GbPxX0iiqdW0XbSXjBB4bGhgxbYp84Dn8xO8</li>
+                    <li><strong>Registration Sheet:</strong> 1tjE5qY3mOVVklOcHcFcTEpUEJylplz4GKxSmmNmghZA</li>
+                </ul>
+
+                <h4>Essential Filters (Use These Exactly):</h4>
+
+                <p><strong>Date Filter (Sep 13+ only):</strong></p>
+                <div class="code-block">meeting_date >= "2025-09-13"</div>
+
+                <p><strong>Program Filter (Sep 13+ Programs):</strong></p>
+                <div class="code-block">CASE
+  WHEN CONTAINS_TEXT(meeting_topic, "My Misconception Mentor - Maths (Primary School)") THEN "Primary Math"
+  WHEN CONTAINS_TEXT(meeting_topic, "My Misconception Mentor") AND CONTAINS_TEXT(meeting_topic, "Middle School") THEN "Middle School Math"
+  WHEN CONTAINS_TEXT(meeting_topic, "Primary Science") THEN "Primary Science"
+  WHEN CONTAINS_TEXT(meeting_topic, "MS Science") THEN "MS Science"
+  ELSE NULL
+END</div>
+
+                <p><strong>Active Participants Only:</strong></p>
+                <div class="code-block">CASE
+  WHEN status = "in_meeting" THEN participant_email
+  ELSE NULL
+END</div>
+
+                <p><strong>Key Metrics:</strong></p>
+                <ul>
+                    <li><strong>Total Participants:</strong> COUNT_DISTINCT(participant_email)</li>
+                    <li><strong>Active Participants:</strong> COUNT_DISTINCT(CASE WHEN status = "in_meeting" THEN participant_email END)</li>
+                    <li><strong>Attendance Rate:</strong> Active ÷ Total × 100</li>
+                </ul>
+
+                <h4>Test Embed Below:</h4>
+                <input type="url" id="embedUrl" placeholder="Paste Data Studio embed URL" style="width: 70%; padding: 12px; margin: 10px 0;">
+                <button class="btn" onclick="testEmbed()">Test Dashboard</button>
+
+                <div id="embedTest" style="margin-top: 20px; min-height: 200px; border: 2px dashed #e0e0e0; padding: 20px; text-align: center; color: #999;">
+                    Your Data Studio dashboard will appear here
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function applyFilters() {
+            const program = document.getElementById('programFilter').value;
+            const school = document.getElementById('schoolFilter').value;
+            const sessionDate = document.getElementById('sessionDateFilter').value;
+
+            console.log('Filters applied:', { program, school, sessionDate });
+
+            let message = 'Filters applied for September 13+ sessions:\n';
+            message += `Program: ${program}\n`;
+            message += `School: ${school}\n`;
+            message += `Session Date: ${sessionDate}`;
+
+            alert(message);
+        }
+
+        function showView(viewType) {
+            // Hide all views
+            document.getElementById('schoolsView').style.display = 'none';
+            document.getElementById('participantsView').style.display = 'none';
+
+            // Remove active class from all buttons
+            document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+
+            // Show selected view
+            if (viewType === 'schools') {
+                document.getElementById('schoolsView').style.display = 'block';
+                document.querySelector('.toggle-btn').classList.add('active');
+            } else {
+                document.getElementById('participantsView').style.display = 'block';
+                document.querySelectorAll('.toggle-btn')[1].classList.add('active');
+            }
+        }
+
+        function testEmbed() {
+            const url = document.getElementById('embedUrl').value;
+            if (!url) {
+                alert('Please enter a Data Studio embed URL');
+                return;
+            }
+
+            const embedTest = document.getElementById('embedTest');
+            embedTest.innerHTML = `
+                <iframe
+                    src="${url}"
+                    width="100%"
+                    height="600"
+                    frameborder="0"
+                    style="border:0"
+                    allowfullscreen>
+                </iframe>
+            `;
+
+            localStorage.setItem('genwiseDataStudioUrl', url);
+        }
+
+        // Load saved URL on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedUrl = localStorage.getItem('genwiseDataStudioUrl');
+            if (savedUrl) {
+                document.getElementById('embedUrl').value = savedUrl;
+            }
+        });
+    </script>
+</body>
+</html>

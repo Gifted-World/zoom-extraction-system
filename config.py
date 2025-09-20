@@ -59,6 +59,11 @@ PRIMARY_DRIVE_FOLDER_ID = os.getenv('PRIMARY_DRIVE_FOLDER_ID')
 # Report configuration
 ZOOM_REPORT_ID = os.getenv('ZOOM_REPORT_ID')
 
+# WordPress.com Integration
+WORDPRESS_SITE = os.getenv('WORDPRESS_SITE', 'genwise.in')
+WORDPRESS_USERNAME = os.getenv('WORDPRESS_USERNAME', '')
+WORDPRESS_APP_PASSWORD = os.getenv('WORDPRESS_APP_PASSWORD', '')
+
 # Report columns
 INSIGHT_COLUMNS = [
     "Executive Summary URL",

@@ -29,20 +29,14 @@ source /Users/rajeshpanchanathan/miniforge3/etc/profile.d/conda.sh
 conda activate base
 
 echo "Starting personal daily extraction for $YESTERDAY to $TODAY at $(date)"
-python scripts/extract_personal_videos.py --start-date "$YESTERDAY" --end-date "$TODAY" > "$LOG_FILE" 2>&1
+
+# Run consolidated extraction with M3 detection and email notifications
+python scripts/daily_extraction_consolidated.py > "$LOG_FILE" 2>&1
 EXTRACTION_EXIT_CODE=$?
 
-echo "Personal daily extraction completed at $(date)"
+echo "Consolidated daily extraction completed at $(date)"
 
-# Send email notification if configured  
-if [ -n "$GMAIL_USERNAME" ] && [ -n "$GMAIL_APP_PASSWORD" ] && [ -n "$ZOOM_REPORT_ID" ]; then
-    echo "Sending email notification for personal extraction..."
-    REPORT_URL="https://docs.google.com/spreadsheets/d/$ZOOM_REPORT_ID/edit"
-    python scripts/send_notification_email.py \
-        --report-url "$REPORT_URL" \
-        --log-level INFO \
-        >> "$LOG_FILE" 2>&1
-    echo "Email notification sent for personal extraction"
-fi
+# Email notification and M3 detection are now integrated in the consolidated script
+# It processes both personal and admin accounts with M3 folder structure
 
 

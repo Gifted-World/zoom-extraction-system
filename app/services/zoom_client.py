@@ -210,30 +210,69 @@ async def save_ai_data(meeting_data: Dict[str, Any], base_folder_path: str) -> D
 
 async def get_meeting_participants(meeting_id: str, account_type: Literal["primary", "personal"] = "primary") -> Dict[str, Any]:
     """
-    Get meeting participants from Zoom API.
-    
+    Get meeting participants from Zoom API with pagination support.
+
     Args:
         meeting_id: ID of the meeting
         account_type: Type of account to use ("primary" or "personal")
-        
+
     Returns:
-        Dictionary with participant information
+        Dictionary with all participant information from all pages
     """
     try:
         token = get_oauth_token(account_type)
-        
+
         headers = {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json"
         }
-        
+
         url = f"{config.ZOOM_BASE_URL}/report/meetings/{meeting_id}/participants"
-        
-        response = requests.get(url, headers=headers)
-        response.raise_for_status()
-        
-        return response.json()
-    
+
+        # Collect all participants across all pages
+        all_participants = []
+        next_page_token = ""
+        page_num = 1
+        total_records = 0
+
+        while True:
+            # Build params with page_size and pagination token
+            params = {"page_size": 300}  # Maximum allowed by Zoom API
+            if next_page_token:
+                params["next_page_token"] = next_page_token
+
+            response = requests.get(url, headers=headers, params=params)
+            response.raise_for_status()
+
+            data = response.json()
+
+            # On first page, capture total records count
+            if page_num == 1:
+                total_records = data.get("total_records", 0)
+                logger.info(f"Meeting {meeting_id} has {total_records} total participants across {data.get('page_count', 1)} pages")
+
+            # Add participants from this page
+            participants = data.get("participants", [])
+            all_participants.extend(participants)
+
+            logger.debug(f"Page {page_num}: Retrieved {len(participants)} participants")
+
+            # Check if there are more pages
+            next_page_token = data.get("next_page_token", "")
+            if not next_page_token:
+                break
+
+            page_num += 1
+
+        logger.info(f"Retrieved total of {len(all_participants)} participants for meeting {meeting_id}")
+
+        # Return in same format as before, but with all participants
+        return {
+            "participants": all_participants,
+            "total_records": total_records,
+            "page_count": page_num
+        }
+
     except Exception as e:
         logger.error(f"Error getting meeting participants: {e}")
         raise

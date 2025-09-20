@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenWise Content Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filters {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-dropdown {
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .course-browser {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            height: calc(100vh - 400px);
+            min-height: 500px;
+        }
+
+        .course-list {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .course-item {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 0.5rem;
+            border: 1px solid transparent;
+        }
+
+        .course-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+
+        .course-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: #667eea;
+        }
+
+        .course-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .course-meta {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .folder-browser {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            padding: 0.75rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 8px;
+        }
+
+        .breadcrumb-item {
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .breadcrumb-item:hover {
+            text-decoration: underline;
+        }
+
+        .file-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+
+        .file-icon {
+            font-size: 1.5rem;
+            margin-right: 1rem;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .file-meta {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            border: none;
+            border-radius: 6px;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📂 GenWise Content Browser</h1>
+            <p>Browse and access all course content directly</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">29</div>
+                <div class="stat-label">Total Courses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">12</div>
+                <div class="stat-label">Sowmya's Courses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">11</div>
+                <div class="stat-label">Janani's Courses</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <label>Filter by Host:</label>
+            <select class="filter-dropdown" id="hostFilter" onchange="filterCourses()">
+                <option value="all">All Hosts</option>
+                <option value="sowmya@genwise.in">Sowmya's Courses</option>
+                <option value="janani@genwise.in">Janani's Courses</option>
+                <option value="both">Shared Courses</option>
+            </select>
+
+            <label style="margin-left: 2rem;">Account:</label>
+            <select class="filter-dropdown" id="accountFilter" onchange="filterCourses()">
+                <option value="all">All Accounts</option>
+                <option value="admin">Admin Account</option>
+                <option value="personal">Personal Account</option>
+            </select>
+        </div>
+
+        <div class="course-browser">
+            <div class="course-list" id="courseList">
+                <!-- Courses will be populated here -->
+            </div>
+
+            <div class="folder-browser" id="folderBrowser">
+                <div class="empty-state">
+                    <h3>👈 Select a course to browse its contents</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Course data
+        const coursesData = {"admin": [{"name": "Teacher's Hours", "id": "1-kMd5fOPRMPaZMmTIU_oPgtdMzbBoTka", "folders": [{"id": "1YUM_Io5JF-_Y73CxiSbmZYMXKrWr1CoG", "name": "Teacher's Hours - Middle School _2025-09-17", "modified": "2025-09-17T21:30:14.024Z", "sessionDate": "2025-09-17", "link": "https://drive.google.com/drive/folders/1YUM_Io5JF-_Y73CxiSbmZYMXKrWr1CoG"}, {"id": "1ue1koMVUqfa-_q-VdFfJiHsFTRG313Cz", "name": "Teacher's Hours - Middle School _2025-09-10", "modified": "2025-09-16T07:29:35.483Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1ue1koMVUqfa-_q-VdFfJiHsFTRG313Cz"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-09-17"}, {"name": "Teachers Hours", "id": "1We3CWJ-dphBidkwedWmzkEdSE7X0CyfS", "folders": [{"id": "1ojrWHi4KfMAo037mWTA_SkO_Vz12rVnC", "name": "Teachers Hours - Middle School  (Sep 17, 2025)_2025-09-17", "modified": "2025-09-20T04:34:09.811Z", "sessionDate": "2025-09-17", "link": "https://drive.google.com/drive/folders/1ojrWHi4KfMAo037mWTA_SkO_Vz12rVnC"}, {"id": "1CZYZAwPkvny-yW-_d7_3zBqxrbFnX-g9", "name": "Teachers Hours - Middle School  (Sep 10, 2025)_2025-09-10", "modified": "2025-09-16T06:35:26.268Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1CZYZAwPkvny-yW-_d7_3zBqxrbFnX-g9"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-09-17"}, {"name": "Parent Hour: GenWise TNP365", "id": "1voaF4zoeYCvfjF-8Hup7xiCDxsz4qmeM", "folders": [{"id": "1Km7rYNnovC9pPxIQIL0bfkifbTvu9IML", "name": "Parent Hour: GenWise TNP365 (Sep 14, 2025)_2025-09-14", "modified": "2025-09-20T04:41:45.187Z", "sessionDate": "2025-09-14", "link": "https://drive.google.com/drive/folders/1Km7rYNnovC9pPxIQIL0bfkifbTvu9IML"}, {"id": "1ku1DtVENvVNnKefMMNm73u0GMWd5s6mr", "name": "Parent Hour: GenWise TNP365_2025-09-14", "modified": "2025-09-16T06:32:14.428Z", "sessionDate": "2025-09-14", "link": "https://drive.google.com/drive/folders/1ku1DtVENvVNnKefMMNm73u0GMWd5s6mr"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-09-14"}, {"name": "My Misconception Mentor", "id": "1q-yhaSQZq4e1_ATwo3AmcFofqqH4T3mV", "folders": [{"id": "1Ol8Rf4tr65dnyNUCfm5Nb_EBZ9jgwlhm", "name": "My Misconception Mentor - Math Teacher Training (Middle School) (Sep 13, 2025)_2025-09-13", "modified": "2025-09-16T06:29:48.704Z", "sessionDate": "2025-09-13", "link": "https://drive.google.com/drive/folders/1Ol8Rf4tr65dnyNUCfm5Nb_EBZ9jgwlhm"}, {"id": "1HvMxggCNNcgXzKwTGhVqWnSTF8tL4CLG", "name": "My Misconception Mentor - Math Teacher Training (Middle School)_2025-09-13", "modified": "2025-09-16T06:28:18.530Z", "sessionDate": "2025-09-13", "link": "https://drive.google.com/drive/folders/1HvMxggCNNcgXzKwTGhVqWnSTF8tL4CLG"}, {"id": "1IjRdIOqIk7LE-7-cnJUSoFKdUkULf55L", "name": "My Misconception Mentor - Maths (Primary School) (Sep 13, 2025)_2025-09-13", "modified": "2025-09-20T04:45:08.106Z", "sessionDate": "2025-09-13", "link": "https://drive.google.com/drive/folders/1IjRdIOqIk7LE-7-cnJUSoFKdUkULf55L"}, {"id": "1hKEqShio1DC3NZBBekwjthgUeo8YIhUC", "name": "My Misconception Mentor - Maths (Primary School)_2025-09-13", "modified": "2025-09-16T06:32:52.574Z", "sessionDate": "2025-09-13", "link": "https://drive.google.com/drive/folders/1hKEqShio1DC3NZBBekwjthgUeo8YIhUC"}, {"id": "1S_8x0ddTapT_W9B50nzcSzFQiP7CaS6B", "name": "My Misconception Mentor - Middle school Math- June 2025 (Sep 06, 2025)_2025-09-06", "modified": "2025-09-20T04:38:04.477Z", "sessionDate": "2025-09-06", "link": "https://drive.google.com/drive/folders/1S_8x0ddTapT_W9B50nzcSzFQiP7CaS6B"}, {"id": "1aCcu01GaDjmk97Zh89p-IoejCX7lmuIb", "name": "My Misconception Mentor - Middle school Math- June 2025_2025-09-06", "modified": "2025-09-16T06:30:18.543Z", "sessionDate": "2025-09-06", "link": "https://drive.google.com/drive/folders/1aCcu01GaDjmk97Zh89p-IoejCX7lmuIb"}, {"id": "1crK5gfUuMEu-6A_mmiwqtgGJYR2KHPhA", "name": "My Misconception Mentor - Middle school Math- June 2025 (Aug 23, 2025)_2025-08-23", "modified": "2025-09-20T04:59:41.430Z", "sessionDate": "2025-08-23", "link": "https://drive.google.com/drive/folders/1crK5gfUuMEu-6A_mmiwqtgGJYR2KHPhA"}, {"id": "1jRr4dLKMt9psqiBAhpKnBkbO5puH19Sh", "name": "My Misconception Mentor - Middle school Math- June 2025_2025-08-23", "modified": "2025-09-16T06:31:36.646Z", "sessionDate": "2025-08-23", "link": "https://drive.google.com/drive/folders/1jRr4dLKMt9psqiBAhpKnBkbO5puH19Sh"}, {"id": "1sUkVbQsSDnvx8Gz4yth1xRCGXYa8W1Dd", "name": "My Misconception Mentor - Middle school Math- June 2025 (Aug 09, 2025)_2025-08-09", "modified": "2025-08-10T08:23:02.546Z", "sessionDate": "2025-08-09", "link": "https://drive.google.com/drive/folders/1sUkVbQsSDnvx8Gz4yth1xRCGXYa8W1Dd"}, {"id": "1YDejLaOkwx1iB9EA7676u9dGkaRGpTtl", "name": "My Misconception Mentor - Middle school Math- June 2025 (Jul 26, 2025)_2025-07-26", "modified": "2025-08-06T06:56:58.373Z", "sessionDate": "2025-07-26", "link": "https://drive.google.com/drive/folders/1YDejLaOkwx1iB9EA7676u9dGkaRGpTtl"}, {"id": "1UcgBSEvxnJpIVY18gVr3TrhUVxKwpmU9", "name": "My Misconception Mentor - Middle school Math- June 2025 (Jul 12, 2025)_2025-07-12", "modified": "2025-08-06T07:05:59.859Z", "sessionDate": "2025-07-12", "link": "https://drive.google.com/drive/folders/1UcgBSEvxnJpIVY18gVr3TrhUVxKwpmU9"}], "files": [], "host": "both", "mostRecentSession": "2025-09-13"}, {"name": "LMS for M3 Math September Edition", "id": "1z-zxhRBcre4DwNvR4cb7o5rS5tbjyHq0", "folders": [{"id": "1bHJ3BwWsemGRcOVzfCsjIa6OET7S20gR", "name": "LMS for M3 Math September Edition (Sep 10, 2025)_2025-09-10", "modified": "2025-09-20T04:49:42.831Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1bHJ3BwWsemGRcOVzfCsjIa6OET7S20gR"}, {"id": "1JKZsrpusc4y4--KOjkcXxZHrovij97gr", "name": "LMS for M3 Math September Edition_2025-09-10", "modified": "2025-09-16T06:33:34.858Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1JKZsrpusc4y4--KOjkcXxZHrovij97gr"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-09-10"}, {"name": "M3", "id": "1XqwWwNo0u_mKEsJfjRb4E_1s2G_n4GCQ", "folders": [{"id": "1av6OJ0l6hFilwiwx1pkGsyPSjCMaNgx3", "name": "M3 - Middle school Math - Teacher Hour (Sep 10, 2025)_2025-09-10", "modified": "2025-09-16T06:33:27.242Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1av6OJ0l6hFilwiwx1pkGsyPSjCMaNgx3"}, {"id": "1uWWsdHW-p9nb2j9T4HapRBxFFTOom_gC", "name": "M3 - Middle school Math - Teacher Hour_2025-09-10", "modified": "2025-09-16T06:28:57.109Z", "sessionDate": "2025-09-10", "link": "https://drive.google.com/drive/folders/1uWWsdHW-p9nb2j9T4HapRBxFFTOom_gC"}, {"id": "1as5QbTZxb5-0rLNyD3rFEom3zd1gVcyA", "name": "M3 - Middle school Math - Teacher Hour (Sep 09, 2025)_2025-09-09", "modified": "2025-09-16T06:36:19.895Z", "sessionDate": "2025-09-09", "link": "https://drive.google.com/drive/folders/1as5QbTZxb5-0rLNyD3rFEom3zd1gVcyA"}, {"id": "1oC2PYI5JsOuyUw4U4QnoLjDKAdtEMKDU", "name": "M3 - Middle school Math - Teacher Hour_2025-09-09", "modified": "2025-09-16T06:29:37.487Z", "sessionDate": "2025-09-09", "link": "https://drive.google.com/drive/folders/1oC2PYI5JsOuyUw4U4QnoLjDKAdtEMKDU"}, {"id": "1RorF28lKqiAL2mFFtyxvSbGLafwPsIHa", "name": "M3 - Middle school Math - Teacher Hour (Aug 27, 2025)_2025-08-27", "modified": "2025-09-20T04:57:32.779Z", "sessionDate": "2025-08-27", "link": "https://drive.google.com/drive/folders/1RorF28lKqiAL2mFFtyxvSbGLafwPsIHa"}, {"id": "1XQ91WMm4iM_ozkqPz_AeX7k5gFFdGht7", "name": "M3 - Middle school Math - Teacher Hour_2025-08-27", "modified": "2025-09-16T06:30:55.322Z", "sessionDate": "2025-08-27", "link": "https://drive.google.com/drive/folders/1XQ91WMm4iM_ozkqPz_AeX7k5gFFdGht7"}, {"id": "1OMyaAIO_v7x_1JNweNm5tHCQMMfahdoC", "name": "M3 - Middle school Math - Teacher Hour (Aug 13, 2025)_2025-08-13", "modified": "2025-08-16T12:00:31.068Z", "sessionDate": "2025-08-13", "link": "https://drive.google.com/drive/folders/1OMyaAIO_v7x_1JNweNm5tHCQMMfahdoC"}, {"id": "1la9bfT7sK9lF2G7YiJoRsync1UA47Nuf", "name": "M3 - Middle school Math - Teacher Hour (Jul 30, 2025)_2025-07-30", "modified": "2025-08-06T06:33:31.108Z", "sessionDate": "2025-07-30", "link": "https://drive.google.com/drive/folders/1la9bfT7sK9lF2G7YiJoRsync1UA47Nuf"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-09-10"}, {"name": "GenWise Teachers day", "id": "1M9PHXMXCyA951xFDiHtn39K9I-d0N3h-", "folders": [{"id": "151NQFjaLTewomWT_joNKWi579tJdfLph", "name": "GenWise Teachers day (Sep 05, 2025)_2025-09-05", "modified": "2025-09-20T04:54:30.434Z", "sessionDate": "2025-09-05", "link": "https://drive.google.com/drive/folders/151NQFjaLTewomWT_joNKWi579tJdfLph"}, {"id": "1pLvNLS_DAsboxsXltjwlMiUWNQ9jSZYv", "name": "GenWise Teachers day_2025-09-05", "modified": "2025-09-16T06:34:12.850Z", "sessionDate": "2025-09-05", "link": "https://drive.google.com/drive/folders/1pLvNLS_DAsboxsXltjwlMiUWNQ9jSZYv"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-09-05"}, {"name": "Think Like a Topper: Narrative Thinking for Exam Success", "id": "1_LZzlyvVLE-t1__69WQPQAc0z5A0OPvl", "folders": [{"id": "1HJqTmuCCRNRSGYoaLPl_huo6Pia8t5pj", "name": "Think Like a Topper: Narrative Thinking for Exam Success (Aug 31, 2025)_2025-08-31", "modified": "2025-09-01T04:08:42.921Z", "sessionDate": "2025-08-31", "link": "https://drive.google.com/drive/folders/1HJqTmuCCRNRSGYoaLPl_huo6Pia8t5pj"}, {"id": "1mxcyXOlN9qujUWonq9_Okc63DP71kmIX", "name": "Think Like a Topper: Narrative Thinking for Exam Success_2025-08-31", "modified": "2025-09-16T06:34:51.667Z", "sessionDate": "2025-08-31", "link": "https://drive.google.com/drive/folders/1mxcyXOlN9qujUWonq9_Okc63DP71kmIX"}, {"id": "1UL9LvV7OKQxfstfddMx5xnODZQHoy0hA", "name": "Think Like a Topper: Narrative Thinking for Exam Success (Aug 30, 2025)_2025-08-30", "modified": "2025-09-01T04:35:00.120Z", "sessionDate": "2025-08-30", "link": "https://drive.google.com/drive/folders/1UL9LvV7OKQxfstfddMx5xnODZQHoy0hA"}, {"id": "11GLEUg1EMKLfj9v73GOh864px-DCg5qT", "name": "Think Like a Topper: Narrative Thinking for Exam Success_2025-08-30", "modified": "2025-09-16T06:35:29.097Z", "sessionDate": "2025-08-30", "link": "https://drive.google.com/drive/folders/11GLEUg1EMKLfj9v73GOh864px-DCg5qT"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-08-31"}, {"name": "Test for attendance", "id": "1nI3fl1iJnZEBqOMNX1LSdrMpNaznfFm8", "folders": [{"id": "10dV4HOA5O9pAu2yBo6HZJ42NHJMdRte8", "name": "Test for attendance (Aug 29, 2025)_2025-08-29", "modified": "2025-09-20T05:04:39.134Z", "sessionDate": "2025-08-29", "link": "https://drive.google.com/drive/folders/10dV4HOA5O9pAu2yBo6HZJ42NHJMdRte8"}, {"id": "1FFTDzmg1l9PgZETgCO248dZTh7a1W0hQ", "name": "Test for attendance_2025-08-29", "modified": "2025-09-16T06:36:11.772Z", "sessionDate": "2025-08-29", "link": "https://drive.google.com/drive/folders/1FFTDzmg1l9PgZETgCO248dZTh7a1W0hQ"}], "files": [], "host": "unknown", "mostRecentSession": "2025-08-29"}, {"name": "Convocation Gifted Summer Program Online", "id": "119zoqu8ElAKZDqHxcenFBIJ8e_I3SPyQ", "folders": [{"id": "1wFFfZ-Eymnmx2o_7W623mk9qQl_T_wH0", "name": "Convocation Gifted Summer Program Online - July 2025 (Aug 16, 2025)_2025-08-16", "modified": "2025-08-16T11:57:43.257Z", "sessionDate": "2025-08-16", "link": "https://drive.google.com/drive/folders/1wFFfZ-Eymnmx2o_7W623mk9qQl_T_wH0"}, {"id": "1ASHH-w29BhAlIkIdI3ekoKowcADhsdiG", "name": "Convocation Gifted Summer Program Online - July 2025_2025-08-16", "modified": "2025-09-16T06:36:50.558Z", "sessionDate": "2025-08-16", "link": "https://drive.google.com/drive/folders/1ASHH-w29BhAlIkIdI3ekoKowcADhsdiG"}, {"id": "1L5DhsLAnjUoFqwRXlCLp5wZP8vZy01RF", "name": "Convocation Gifted Summer Program Online - July 2025 (Aug 09, 2025)_2025-08-09", "modified": "2025-08-10T08:25:05.280Z", "sessionDate": "2025-08-09", "link": "https://drive.google.com/drive/folders/1L5DhsLAnjUoFqwRXlCLp5wZP8vZy01RF"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-08-16"}, {"name": "Mythical Beasts: Gaming Session", "id": "1ONdnh87mdrie_JTYS_PucwF6Pk7Q90s1", "folders": [{"id": "1d3V9nOaE4rQyldMLEIQSE6rEheFan9CT", "name": "Mythical Beasts: Gaming Session (Aug 05, 2025)_2025-08-05", "modified": "2025-08-06T06:08:31.044Z", "sessionDate": "2025-08-05", "link": "https://drive.google.com/drive/folders/1d3V9nOaE4rQyldMLEIQSE6rEheFan9CT"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-08-05"}, {"name": "Algorithm Adventures: Online Course with Rupin Chheda", "id": "1QZyoJrTTZeVD-673W4EdrNksPo6PMEJ2", "folders": [{"id": "1WRV4CeTr0v7fIaq7yy44TPDErjs1I7Tr", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Aug 02, 2025)_2025-08-02", "modified": "2025-08-06T06:26:09.586Z", "sessionDate": "2025-08-02", "link": "https://drive.google.com/drive/folders/1WRV4CeTr0v7fIaq7yy44TPDErjs1I7Tr"}, {"id": "1QYIFsH453jeXR8x6fuR2PJfNlT9CatEl", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Jul 31, 2025)_2025-07-31", "modified": "2025-08-06T07:13:29.195Z", "sessionDate": "2025-07-31", "link": "https://drive.google.com/drive/folders/1QYIFsH453jeXR8x6fuR2PJfNlT9CatEl"}, {"id": "1bjPoSOFAbOoIw3_MCMCUrt4tevwEgiH-", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Jul 29, 2025)_2025-07-29", "modified": "2025-08-06T07:34:45.470Z", "sessionDate": "2025-07-29", "link": "https://drive.google.com/drive/folders/1bjPoSOFAbOoIw3_MCMCUrt4tevwEgiH-"}, {"id": "1ptd8HgANtsvODkhmA84Dh78djqCJlOMz", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Jul 26, 2025)_2025-07-26", "modified": "2025-08-06T07:40:33.354Z", "sessionDate": "2025-07-26", "link": "https://drive.google.com/drive/folders/1ptd8HgANtsvODkhmA84Dh78djqCJlOMz"}, {"id": "1QFHFkShAAWnrQaXgGdnMGn1jG4QgHQG1", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Jul 24, 2025)_2025-07-24", "modified": "2025-08-06T07:46:42.641Z", "sessionDate": "2025-07-24", "link": "https://drive.google.com/drive/folders/1QFHFkShAAWnrQaXgGdnMGn1jG4QgHQG1"}, {"id": "1yr8oih9FNiFsVYx5IaXWK03UgUv29m9u", "name": "Algorithm Adventures: Online Course with Rupin Chheda (Jul 22, 2025)_2025-07-22", "modified": "2025-08-06T07:57:37.382Z", "sessionDate": "2025-07-22", "link": "https://drive.google.com/drive/folders/1yr8oih9FNiFsVYx5IaXWK03UgUv29m9u"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-08-02"}, {"name": "Saturday Circle: Where are the women in STEM?", "id": "1ZCVUNjW2bK0crNDMvAQLxrhLUF4t4MKJ", "folders": [{"id": "1rwKPS2L7oNdeg4fvwSI7EraJhJ4Q40CL", "name": "Saturday Circle: Where are the women in STEM? (Aug 02, 2025)_2025-08-02", "modified": "2025-08-06T06:05:17.452Z", "sessionDate": "2025-08-02", "link": "https://drive.google.com/drive/folders/1rwKPS2L7oNdeg4fvwSI7EraJhJ4Q40CL"}], "files": [], "host": "both", "mostRecentSession": "2025-08-02"}, {"name": "Wired for the Future: GenAI Bootcamp with Sameer Mahajan", "id": "1SVw0UORv6sSMOHm4BQ4JOAym6i6F2Fbd", "folders": [{"id": "1tignqodHZRVR0JDJlXr5qFIk7uA6TVZo", "name": "Wired for the Future: GenAI Bootcamp with Sameer Mahajan (Aug 01, 2025)_2025-08-01", "modified": "2025-08-06T06:26:56.300Z", "sessionDate": "2025-08-01", "link": "https://drive.google.com/drive/folders/1tignqodHZRVR0JDJlXr5qFIk7uA6TVZo"}, {"id": "1ANCT6OOujBhm179CGUT9ZpbU-wP-AW8k", "name": "Wired for the Future: GenAI Bootcamp with Sameer Mahajan (Jul 30, 2025)_2025-07-30", "modified": "2025-08-06T07:18:40.747Z", "sessionDate": "2025-07-30", "link": "https://drive.google.com/drive/folders/1ANCT6OOujBhm179CGUT9ZpbU-wP-AW8k"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-08-01"}, {"name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan", "id": "1oxlAFGdNcylzDkLvgiwhKtYvjb7-rZDG", "folders": [{"id": "1RfaV_skEMJLqq7LO4deO9QGuucw1MN6x", "name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan (Jul 31, 2025)_2025-07-31", "modified": "2025-08-06T06:27:44.875Z", "sessionDate": "2025-07-31", "link": "https://drive.google.com/drive/folders/1RfaV_skEMJLqq7LO4deO9QGuucw1MN6x"}, {"id": "1UZ47XDrzo1_v7KraF-yGWMPNlNhc6YE_", "name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan (Jul 29, 2025)_2025-07-29", "modified": "2025-08-06T06:51:29.892Z", "sessionDate": "2025-07-29", "link": "https://drive.google.com/drive/folders/1UZ47XDrzo1_v7KraF-yGWMPNlNhc6YE_"}, {"id": "1MHtH3dP9iVAWom3dKoUSWa9BJ-Bthq3G", "name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan (Jul 26, 2025)_2025-07-26", "modified": "2025-08-06T06:54:20.592Z", "sessionDate": "2025-07-26", "link": "https://drive.google.com/drive/folders/1MHtH3dP9iVAWom3dKoUSWa9BJ-Bthq3G"}, {"id": "1WI057r37Cj9YiUj4mnRGxCOahyY41Fq2", "name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan (Jul 24, 2025)_2025-07-24", "modified": "2025-08-06T06:59:33.357Z", "sessionDate": "2025-07-24", "link": "https://drive.google.com/drive/folders/1WI057r37Cj9YiUj4mnRGxCOahyY41Fq2"}, {"id": "1kWbQmPK9AFBrZ8wuA6t_Nk8XQuGnAnuU", "name": "Mythical Beasts and Where to Find their Science: Dr. Anusha Krishnan (Jul 22, 2025)_2025-07-22", "modified": "2025-08-06T07:02:59.317Z", "sessionDate": "2025-07-22", "link": "https://drive.google.com/drive/folders/1kWbQmPK9AFBrZ8wuA6t_Nk8XQuGnAnuU"}], "files": [], "host": "janani@genwise.in", "mostRecentSession": "2025-07-31"}, {"name": "Saturday Circle: Design is How we Think!", "id": "15Y1F3ygEhv7bFezlZtTwftqxEgN8Shfz", "folders": [{"id": "1QvxF4GbqL6nEJIA0cKVcJqJNlBPdOmrr", "name": "Saturday Circle: Design is How we Think! (Jul 26, 2025)_2025-07-26", "modified": "2025-08-06T07:09:39.940Z", "sessionDate": "2025-07-26", "link": "https://drive.google.com/drive/folders/1QvxF4GbqL6nEJIA0cKVcJqJNlBPdOmrr"}], "files": [], "host": "both", "mostRecentSession": "2025-07-26"}, {"name": "Saturday Circle: Lets talk Probability", "id": "10pi1xmfh0ayOahO4zJUJKZhiVwti4v28", "folders": [{"id": "1q24Rb6D7HQEFe6ZxJ0nX3AmTjWmQKZQ3", "name": "Saturday Circle: Lets talk Probability (Jul 19, 2025)_2025-07-19", "modified": "2025-08-06T08:12:12.812Z", "sessionDate": "2025-07-19", "link": "https://drive.google.com/drive/folders/1q24Rb6D7HQEFe6ZxJ0nX3AmTjWmQKZQ3"}], "files": [], "host": "both", "mostRecentSession": "2025-07-19"}, {"name": "Algebranauts", "id": "1dUYSZUFfL6Eh-Pa6H_5AIbBDN2fF8P4V", "folders": [{"id": "1k5xh2q-yGtZfqRULBzcWrk3CvAG6KdXT", "name": "Algebranauts (Jul 16, 2025)_2025-07-16", "modified": "2025-08-06T07:12:09.877Z", "sessionDate": "2025-07-16", "link": "https://drive.google.com/drive/folders/1k5xh2q-yGtZfqRULBzcWrk3CvAG6KdXT"}], "files": [], "host": "sowmya@genwise.in", "mostRecentSession": "2025-07-16"}, {"name": "Saturday Circle: Ashish Kulkarni at the Gifted Summer Program July 2025", "id": "17uBgZFjlEKs8nCxhFsImDhjdWhFdV_4X", "folders": [{"id": "1X4swRDOLPHNW9qmrazO_R694OpcKWqc8", "name": "Saturday Circle: Ashish Kulkarni at the Gifted Summer Program July 2025 (Jul 12, 2025)_2025-07-12", "modified": "2025-08-06T08:21:43.260Z", "sessionDate": "2025-07-12", "link": "https://drive.google.com/drive/folders/1X4swRDOLPHNW9qmrazO_R694OpcKWqc8"}], "files": [], "host": "both", "mostRecentSession": "2025-07-12"}], "personal": [{"name": "My Misconception Mentor Primary Math June-Sep 2025", "id": "1k_zrAmEhW3wKf_XrKQgSltRTHMssWKfJ", "folders": [{"id": "13XOuwFY26YXFR6luLAKlQLDRk7ny_DWs", "name": "My Misconception Mentor Primary Math June-Sep 2025 (Aug 09, 2025)_2025-08-09", "modified": "2025-08-10T08:14:57.498Z", "sessionDate": "2025-08-09", "link": "https://drive.google.com/drive/folders/13XOuwFY26YXFR6luLAKlQLDRk7ny_DWs"}, {"id": "18dcFxvSiXB-xaN1XPPXc3hQWTdKyVg5k", "name": "My Misconception Mentor Primary Math June-Sep 2025 (Jul 26, 2025)_2025-07-26", "modified": "2025-08-06T04:11:46.902Z", "sessionDate": "2025-07-26", "link": "https://drive.google.com/drive/folders/18dcFxvSiXB-xaN1XPPXc3hQWTdKyVg5k"}, {"id": "1rEQcofbPryjWCD2YOp8TvFsDoIqyEy9n", "name": "My Misconception Mentor Primary Math June-Sep 2025 (Jul 12, 2025)_2025-07-12", "modified": "2025-08-06T04:28:27.317Z", "sessionDate": "2025-07-12", "link": "https://drive.google.com/drive/folders/1rEQcofbPryjWCD2YOp8TvFsDoIqyEy9n"}], "files": [], "host": "personal", "mostRecentSession": "2025-08-09"}, {"name": "Vishnu Agnihotris Personal Meeting Room", "id": "11mmWEy3DQW8_OOEOrODob3Jug7UPK6F4", "folders": [{"id": "1gsM9TNNMbvoS1OMT-PzwrTNdkw7i4ieD", "name": "Vishnu Agnihotris Personal Meeting Room (Aug 09, 2025)_2025-08-09", "modified": "2025-08-10T08:18:32.928Z", "sessionDate": "2025-08-09", "link": "https://drive.google.com/drive/folders/1gsM9TNNMbvoS1OMT-PzwrTNdkw7i4ieD"}, {"id": "1jyEtsplHp_JjT6xA4PnHJmvCPdpM5o2F", "name": "Vishnu Agnihotris Personal Meeting Room (Aug 07, 2025)_2025-08-07", "modified": "2025-08-07T08:17:24.069Z", "sessionDate": "2025-08-07", "link": "https://drive.google.com/drive/folders/1jyEtsplHp_JjT6xA4PnHJmvCPdpM5o2F"}], "files": [], "host": "personal", "mostRecentSession": "2025-08-09"}, {"name": "RQ", "id": "1Bdh0UjN_pZKoucpx93RrN9WzD8mMqH6D", "folders": [{"id": "1AnM8ISv_83dWf2vgTPx4p89aNK1EM7xO", "name": "RQ - Murali, S (Jul 19, 2025)_2025-07-19", "modified": "2025-08-06T04:14:10.417Z", "sessionDate": "2025-07-19", "link": "https://drive.google.com/drive/folders/1AnM8ISv_83dWf2vgTPx4p89aNK1EM7xO"}], "files": [], "host": "personal", "mostRecentSession": "2025-07-19"}, {"name": "M3", "id": "1f0cPfkOZRm-ucLLbgOkpvE4vcGV3PKqd", "folders": [{"id": "1I91Y-mBjl4ixM3J7hNjM1Y8XuaTDIzBh", "name": "M3 - Primary Math - Teacher Hour (Jul 15, 2025)_2025-07-15", "modified": "2025-08-06T04:20:17.782Z", "sessionDate": "2025-07-15", "link": "https://drive.google.com/drive/folders/1I91Y-mBjl4ixM3J7hNjM1Y8XuaTDIzBh"}], "files": [], "host": "personal", "mostRecentSession": "2025-07-15"}, {"name": "Samedha session for Chimply Fun Teachers", "id": "1H2zM3frV75DNs53JVAzSZ1Nf7WnM7sCX", "folders": [{"id": "1FaSHbxB0CarWAUlsdeNRxiBfcUD_GlyI", "name": "Samedha session for Chimply Fun Teachers (Jun 29, 2025)_2025-06-29", "modified": "2025-08-06T05:01:18.367Z", "sessionDate": "2025-06-29", "link": "https://drive.google.com/drive/folders/1FaSHbxB0CarWAUlsdeNRxiBfcUD_GlyI"}], "files": [], "host": "personal", "mostRecentSession": "2025-06-29"}, {"name": "Online assessment", "id": "1iToj_yhq2MB5Rom2Aq2qDbMFPzlp4l_4", "folders": [{"id": "1B91mHKyQ0N58idTOGhOaFRZn8Opk5eL4", "name": "Online assessment - Orientation for RQ SciTech staff  (Jun 19, 2025)_2025-06-19", "modified": "2025-08-06T05:06:26.581Z", "sessionDate": "2025-06-19", "link": "https://drive.google.com/drive/folders/1B91mHKyQ0N58idTOGhOaFRZn8Opk5eL4"}], "files": [], "host": "personal", "mostRecentSession": "2025-06-19"}, {"name": "GenWise Insiders Circle Parent Hour", "id": "1Vx8z54xp4kOfMzHVAXJiS1WaC-zdSze8", "folders": [{"id": "1QVYyRXd5jSgm6TF9wdo4SpSm20l4Uu5f", "name": "GenWise Insiders Circle Parent Hour (Jun 15, 2025)_2025-06-15", "modified": "2025-08-07T10:00:44.077Z", "sessionDate": "2025-06-15", "link": "https://drive.google.com/drive/folders/1QVYyRXd5jSgm6TF9wdo4SpSm20l4Uu5f"}], "files": [], "host": "personal", "mostRecentSession": "2025-06-15"}, {"name": "Pankaj Doshi", "id": "1fAa3oKdujxXBEuojq0umZIuKcL1VYpQe", "folders": [{"id": "1lH3M-6kolLAFiwBXD7Tzn11uGwuyu-UE", "name": "Pankaj Doshi - GenWise Pathfinders (Navin) (May 27, 2025)_2025-05-27", "modified": "2025-08-06T05:07:33.690Z", "sessionDate": "2025-05-27", "link": "https://drive.google.com/drive/folders/1lH3M-6kolLAFiwBXD7Tzn11uGwuyu-UE"}], "files": [], "host": "personal", "mostRecentSession": "2025-05-27"}, {"name": "Karishma Kaushik", "id": "11CEc8hG4XLOotCKQeZDwvL13_JRyNCFd", "folders": [{"id": "1Q5ykSM3sTVf094KQiGP9fpu_vqNEaCPj", "name": "Karishma Kaushik - GenWise Pathfinders (Navin Kabra) (May 22, 2025)_2025-05-22", "modified": "2025-08-06T05:10:07.652Z", "sessionDate": "2025-05-22", "link": "https://drive.google.com/drive/folders/1Q5ykSM3sTVf094KQiGP9fpu_vqNEaCPj"}], "files": [], "host": "personal", "mostRecentSession": "2025-05-22"}, {"name": "Podcast Postprocessing Phundas", "id": "1kMe3YCXbWr_ItPLdikpVHin1kiZwtJ0Y", "folders": [{"id": "1iBK-pt_-prHsVWt4OMxLmg_dL4inqC9K", "name": "Podcast Postprocessing Phundas (May 22, 2025)_2025-05-22", "modified": "2025-08-06T05:09:02.857Z", "sessionDate": "2025-05-22", "link": "https://drive.google.com/drive/folders/1iBK-pt_-prHsVWt4OMxLmg_dL4inqC9K"}], "files": [], "host": "personal", "mostRecentSession": "2025-05-22"}]};
+        let currentCourse = null;
+        let currentPath = [];
+
+        function initializeDashboard() {
+            renderCourseList();
+        }
+
+        function renderCourseList() {
+            const courseList = document.getElementById('courseList');
+            const hostFilter = document.getElementById('hostFilter').value;
+            const accountFilter = document.getElementById('accountFilter').value;
+
+            courseList.innerHTML = '<h3 style="margin-bottom: 1rem;">📚 Courses</h3>';
+
+            // Filter and render courses
+            let allCourses = [];
+
+            if (accountFilter === 'all' || accountFilter === 'admin') {
+                allCourses = allCourses.concat(coursesData.admin.map(c => ({...c, account: 'admin'})));
+            }
+
+            if (accountFilter === 'all' || accountFilter === 'personal') {
+                allCourses = allCourses.concat(coursesData.personal.map(c => ({...c, account: 'personal'})));
+            }
+
+            // Filter by host
+            if (hostFilter !== 'all') {
+                allCourses = allCourses.filter(c => c.host === hostFilter);
+            }
+
+            if (allCourses.length === 0) {
+                courseList.innerHTML += '<div class="empty-state"><p>No courses found</p></div>';
+                return;
+            }
+
+            allCourses.forEach((course, index) => {
+                const courseItem = document.createElement('div');
+                courseItem.className = 'course-item';
+                courseItem.onclick = () => selectCourse(course);
+
+                const hostLabel = course.host === 'both' ? 'Shared' :
+                                 course.host === 'personal' ? 'Personal' :
+                                 course.host.split('@')[0];
+
+                const latestDate = course.mostRecentSession && course.mostRecentSession !== '0000-00-00'
+                    ? ` • Latest: ${course.mostRecentSession}`
+                    : '';
+
+                courseItem.innerHTML = `
+                    <div class="course-title">${course.name}</div>
+                    <div class="course-meta">
+                        Host: ${hostLabel} •
+                        ${course.folders.length} sessions${latestDate}
+                    </div>
+                `;
+
+                courseList.appendChild(courseItem);
+            });
+        }
+
+        function selectCourse(course) {
+            currentCourse = course;
+            currentPath = [course.name];
+
+            // Update active state
+            document.querySelectorAll('.course-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            renderFolderContents(course);
+        }
+
+        function renderFolderContents(contents) {
+            const browser = document.getElementById('folderBrowser');
+
+            // Render breadcrumb
+            let breadcrumbHtml = '<div class="breadcrumb">';
+            currentPath.forEach((item, index) => {
+                breadcrumbHtml += `<span class="breadcrumb-item" onclick="navigateToPath(${index})">${item}</span>`;
+                if (index < currentPath.length - 1) {
+                    breadcrumbHtml += ' / ';
+                }
+            });
+            breadcrumbHtml += '</div>';
+
+            // Render contents
+            let contentHtml = '<div class="file-grid">';
+
+            // Render folders first (already sorted by date, most recent first)
+            contents.folders.forEach(folder => {
+                const icon = '📁';
+                const sessionDate = folder.sessionDate ? `Session Date: ${folder.sessionDate}` : 'Date not found';
+                contentHtml += `
+                    <div class="file-item" onclick="openFolder('${folder.id}', '${folder.name}')">
+                        <span class="file-icon">${icon}</span>
+                        <div class="file-details">
+                            <div class="file-name">${folder.name}</div>
+                            <div class="file-meta">${sessionDate} • Modified: ${formatDate(folder.modified)}</div>
+                        </div>
+                        <div class="file-actions">
+                            <a href="${folder.link}" target="_blank" class="action-btn" onclick="event.stopPropagation()">🔗</a>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Render files
+            contents.files.forEach(file => {
+                const icon = getFileIcon(file.type);
+                contentHtml += `
+                    <div class="file-item">
+                        <span class="file-icon">${icon}</span>
+                        <div class="file-details">
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-meta">${file.type} • ${file.size} • Modified: ${formatDate(file.modified)}</div>
+                        </div>
+                        <div class="file-actions">
+                            <a href="${file.viewLink}" target="_blank" class="action-btn" title="View">👁️</a>
+                            ${file.downloadLink ? `<a href="${file.downloadLink}" target="_blank" class="action-btn" title="Download">⬇️</a>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (contents.folders.length === 0 && contents.files.length === 0) {
+                contentHtml += '<div class="empty-state"><p>This folder is empty</p></div>';
+            }
+
+            contentHtml += '</div>';
+
+            browser.innerHTML = breadcrumbHtml + contentHtml;
+        }
+
+        function openFolder(folderId, folderName) {
+            // This would normally fetch the folder contents from the server
+            // For now, we'll show a placeholder
+            alert('In a full implementation, this would load folder: ' + folderName);
+        }
+
+        function navigateToPath(index) {
+            // Navigate to a specific path in the breadcrumb
+            currentPath = currentPath.slice(0, index + 1);
+            if (index === 0 && currentCourse) {
+                renderFolderContents(currentCourse);
+            }
+        }
+
+        function getFileIcon(type) {
+            const icons = {
+                'video': '🎥',
+                'audio': '🎵',
+                'transcript': '📝',
+                'data': '📊',
+                'text': '📄',
+                'file': '📎'
+            };
+            return icons[type] || icons['file'];
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function filterCourses() {
+            renderCourseList();
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+    </script>
+</body>
+</html>

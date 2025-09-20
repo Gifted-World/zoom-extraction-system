@@ -4,21 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a **fully automated Zoom extraction system** that processes recordings from multiple Zoom accounts (3 primary + 1 personal), extracts transcripts, AI summaries, attendee data, and other metadata, then organizes everything in Google Drive with **real-time Google Sheets reporting** and **consolidated attendance tracking**.
+This is a **fully automated Zoom extraction system** that processes recordings from multiple Zoom accounts (3 primary + 1 personal), extracts full video recordings, transcripts, AI summaries, attendee data, and other metadata, then organizes everything in **account-specific Google Drive folders** with **real-time Google Sheets reporting** and **consolidated attendance tracking**.
+
+**📋 Product Requirements**: See `docs/m3_sep2025_prd.md` for detailed M3 Sep 2025 feature specifications, implementation phases, and technical requirements.
 
 ### Key Features
 - **Bulletproof Automation**: Survives power outages, system restarts, and macOS updates
-- **Multi-Account Processing**: Handles both primary and personal Zoom accounts
-- **Comprehensive Data Extraction**: Transcripts, AI summaries, attendee lists, smart chapters/highlights  
-- **Intelligent Organization**: Auto-creates Google Drive folder structures
+- **Multi-Account Processing**: Handles both primary (admin) and personal Zoom accounts with separate folder organization
+- **Full Video Downloads**: Downloads complete MP4 recordings, not just URLs
+- **Comprehensive Data Extraction**: Transcripts, AI summaries, attendee lists, smart chapters/highlights, audio files, chat logs, timelines
+- **Account-Specific Organization**: Separate Google Drive folders for admin vs personal extractions
 - **Real-time Reporting**: Updates session and attendance spreadsheets automatically
 - **Self-Healing**: Monitors and automatically repairs broken jobs
+- **Duplicate Prevention**: Intelligent duplicate folder cleanup and session deduplication
+- **M3 Sep 2025 Support**: Specialized handling for M3 course sessions with custom folder structure
+- **Consolidated Email Reports**: Single daily email with session summaries for both accounts
+- **WordPress Dashboard Automation**: Auto-generates and publishes interactive M3 dashboard to live website
 
 ## Commands
 
 ### Daily Operations
-- `just daily-extraction` - Run the main daily extraction process
-- `just run-personal` - Extract from personal account only  
+- `just daily-extraction` - Run the main daily extraction process (both accounts)
+- `just run-personal` - Extract from personal account only
 - `just run-admin` - Extract from admin accounts only
 - `just catch-up` - Run catch-up extraction for all accounts
 - `just catch-up-personal` - Catch-up extraction for personal account
@@ -31,6 +38,15 @@ This is a **fully automated Zoom extraction system** that processes recordings f
 - `just check-storage` - Check personal account storage
 - `just update-attendance` - Update consolidated attendance spreadsheet
 
+### M3 Sep 2025 Operations
+- `just test-notification-system` - Test M3 notification system
+- `just send-mentor-emails "Program Name"` - Send attendance report to specific M3 mentor
+- `just send-all-mentor-emails` - Send attendance reports to all M3 mentors
+
+### WordPress Dashboard
+- `just publish-wordpress` - Generate and publish M3 dashboard to genwise.in/m3-sep2025-dashboard
+- `just update-wordpress-ready` - Prepare dashboard for manual upload (if automation fails)
+
 ### Scheduling & Automation
 - `just setup-cron` - Set up automated scheduling via LaunchAgent
 - `just setup-persistent` - Set up scheduling that survives restarts/power outages
@@ -39,9 +55,11 @@ This is a **fully automated Zoom extraction system** that processes recordings f
 - `just start-scheduler` - Start the daily scheduler
 - `just stop-scheduler` - Stop the daily scheduler
 
-### Maintenance
+### Maintenance & Utilities
 - `just clean-logs` - Remove log files
 - `just clean-temp` - Clean temporary files
+- `python scripts/fix_duplicate_folders.py` - Fix duplicate course folders in admin directory
+- `python scripts/verify_cleanup.py` - Verify duplicate cleanup was successful
 
 ### Setup & Installation
 
@@ -63,7 +81,7 @@ just test-admin
 
 **What `setup-complete` Does:**
 - Sets up persistent LaunchAgents for daily extraction
-- Configures auto-recovery monitoring for system updates  
+- Configures auto-recovery monitoring for system updates
 - Enables restart-resistant scheduling
 - Creates all necessary log directories
 
@@ -74,17 +92,64 @@ just test-admin
 
 ## Architecture
 
-### Core Components
+### Account-Specific Organization
 
 **Multi-Account Structure:**
-- Primary Zoom account handles 3 users via Server-to-Server OAuth
-- Personal Zoom account handled separately with own credentials
-- Both accounts process in parallel for efficiency
+- **Admin Account**: Handles 3 primary users via Server-to-Server OAuth
+  - Folder ID: `1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH`
+  - Processes: sowmya@genwise.in, janani@genwise.in, third user
+- **Personal Account**: Separate credentials and folder organization
+  - Folder ID: `19qJC5y1HP7OZuia3KzaCWN7BDCwVl1x9`
+  - Independent processing pipeline
+
+**General Folder Structure:**
+```
+Admin (1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH)/
+├── Course Name/
+│   └── Session_Date/
+│       ├── recording_with_speaker.mp4     (Full video)
+│       ├── audio_recording.m4a
+│       ├── transcript.vtt
+│       ├── ai_summary.json
+│       ├── ai_next_steps.json
+│       ├── TIMELINE_timeline.txt
+│       ├── chat_log.txt
+│       └── session_metadata.json
+
+Personal (19qJC5y1HP7OZuia3KzaCWN7BDCwVl1x9)/
+└── Same structure
+```
+
+**M3 Sep 2025 Specialized Structure:**
+```
+Admin (1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH)/
+└── M3 Sep 2025/
+    ├── Pri Math/              [✅ Manually created subject folder]
+    │   ├── Session 1/         [Auto-created session folders as needed]
+    │   ├── Session 2/         [Auto-created session folders as needed]
+    │   └── Teacher Hour 1/    [Auto-created session folders as needed]
+    ├── MS Math/               [✅ Manually created subject folder]
+    │   ├── Session 1/         [Auto-created session folders as needed]
+    │   └── Teacher Hour 1/    [Auto-created session folders as needed]
+    ├── Pri Science/           [Auto-created subject folder when first session detected]
+    │   └── [Session folders auto-created as sessions occur]
+    └── MS Science/            [Auto-created subject folder when first session detected]
+        └── [Session folders auto-created as sessions occur]
+```
+
+**M3 Session Detection:**
+- **Pattern**: `M3 (Pri|MS) (Math|Science) Sep 2025 - (Session|Teacher.*Hour.*) \d+`
+- **Examples**:
+  - "M3 Pri Math Sep 2025 - Session 1" → `M3 Sep 2025/Pri Math/Session 1/`
+  - "M3 MS Science Sep 2025 - Teacher's Hours 2" → `M3 Sep 2025/MS Science/Teacher Hour 2/`
+- **Teacher Hour Normalization**: "Teacher's Hours", "Teachers Hours" → "Teacher Hour X"
+
+### Core Components
 
 **Service Layer (`app/services/`):**
-- `zoom_client.py` - Zoom API operations, OAuth token management, recording extraction
-- `drive_manager.py` - Google Drive folder creation, file uploads, organization
-- `analysis.py` - AI analysis and content processing  
+- `zoom_client.py` - Zoom API operations, OAuth token management, full recording downloads
+- `drive_manager.py` - Google Drive folder creation, file uploads, account-specific organization
+- `analysis.py` - AI analysis and content processing
 - `vtt_parser.py` - WebVTT transcript parsing
 - `api_queue.py` - API rate limiting and request queuing
 
@@ -95,25 +160,27 @@ just test-admin
 
 1. **Authentication**: Generate OAuth tokens for each account type
 2. **Recording Discovery**: Query Zoom API for recordings from last 24 hours
-3. **Content Extraction**: Download transcripts, AI summaries, smart chapters/highlights  
+3. **Content Extraction**: Download full MP4 videos, transcripts, AI summaries, smart chapters/highlights, audio files, chat logs, timelines
 4. **Attendee Data**: Extract participant information with join/leave times and duration
-5. **Drive Organization**: Create folder structure: `Course Name/Session_Date/files`
-6. **Metadata Storage**: Save session metadata, attendee info, Zoom URLs
-7. **Sheets Reporting**: Update main Google Sheets with file URLs and session data
-8. **Attendance Tracking**: Update consolidated attendance spreadsheet (filters waiting room)
-9. **Deduplication**: Remove duplicate files based on UUID tracking
+5. **Account-Specific Organization**: Route to correct Drive folder based on account type
+6. **Drive Organization**: Create folder structure: `Course Name/Session_Date/files`
+7. **Metadata Storage**: Save session metadata, attendee info, Zoom URLs
+8. **Sheets Reporting**: Update main Google Sheets with file URLs and session data
+9. **Attendance Tracking**: Update consolidated attendance spreadsheet (filters waiting room)
+10. **Deduplication**: Remove duplicate files based on UUID tracking
 
 ### Configuration (`config.py`)
 
 **Environment Variables Required:**
 - Zoom credentials: `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`, `ZOOM_ACCOUNT_ID`
 - Personal Zoom: `PERSONAL_ZOOM_CLIENT_ID`, `PERSONAL_ZOOM_CLIENT_SECRET`, `PERSONAL_ZOOM_ACCOUNT_ID`
-- Google APIs: `GOOGLE_CREDENTIALS_FILE`, `GOOGLE_DRIVE_ROOT_FOLDER`, `GOOGLE_SHARED_DRIVE_ID`
+- Google APIs: `GOOGLE_CREDENTIALS_FILE`, `GOOGLE_SHARED_DRIVE_ID`
+- Account-specific folders: `PRIMARY_DRIVE_FOLDER_ID`, `PERSONAL_DRIVE_FOLDER_ID`
 - Reports: `ZOOM_REPORT_ID` (Google Sheets ID)
 
 **Folder Structure Template** (`FOLDER_STRUCTURE`):
 - Course-based organization with session subfolders
-- Standardized file naming: `transcript.vtt`, `ai_summary.json`, etc.
+- Standardized file naming: `transcript.vtt`, `ai_summary.json`, `recording_with_speaker.mp4`, etc.
 
 ### Scheduling System
 
@@ -126,16 +193,22 @@ just test-admin
 **Key Scripts:**
 - `scripts/simple_daily_extraction.py` - Main extraction orchestrator with attendance tracking
 - `scripts/create_attendance_spreadsheet.py` - Consolidated attendance reporting
+- `scripts/consolidated_email_notifier.py` - Single email system for both accounts
+- `scripts/daily_extraction_consolidated.py` - Consolidated daily extraction wrapper
+- `scripts/automation/mentor_notification_system.py` - M3 mentor email notifications
 - `scripts/cron/auto_recovery_monitor.sh` - System health monitoring and recovery
 - `scripts/cron/setup_persistent_jobs.sh` - Persistent LaunchAgent setup
 - `scripts/cron/setup_auto_recovery.sh` - Auto-recovery system setup
 - `scripts/catch_up_extraction.py` - Backfill missed recordings
+- `scripts/fix_duplicate_folders.py` - Clean up duplicate course folders
+- `scripts/verify_cleanup.py` - Verify duplicate cleanup completion
 
 **Automation Features:**
 - **Restart Resilience**: Survives power outages and system restarts
-- **Update Recovery**: Automatically restores after macOS updates  
+- **Update Recovery**: Automatically restores after macOS updates
 - **Health Monitoring**: Detects and fixes broken jobs automatically
 - **Email Notifications**: Alerts for recovery events (if configured)
+- **Duplicate Management**: Automatic cleanup of duplicate folders
 
 ## File Organization
 
@@ -148,11 +221,74 @@ just test-admin
 - `attendance_sheet_id.txt` - Consolidated attendance spreadsheet ID
 - `.last_system_version` - System version tracking for update detection
 
+**Key Google Sheets:**
+- **Consolidated Attendance Spreadsheet**: `1QM1ewE6GbPxX0iiqdW0XbSXjBB4bGhgxbYp84Dn8xO8`
+  - Contains attendance data from all processed sessions
+  - Multiple sheets: Main data, MM Math MS/Primary Attendance, Science Attendance, Pivot Tables
+  - Used by M3 attendance dashboard for real attendance data
+  - Automatically updated during daily extractions
+- **Registration/Schedules Spreadsheet**: `1tjE5qY3mOVVklOcHcFcTEpUEJylplz4GKxSmmNmghZA`
+  - Course registration data for participants
+  - Scheduling information for M3 sessions
+  - Cross-reference for attendance validation
+  - **Tab Structure:**
+    - `Schedules`: Contains M3 Sep 2025 session schedules
+    - `Primary Math participants`: M3 Sep 2025 Primary Math registered participants
+    - `Middle school Math participants`: M3 Sep 2025 MS Math registered participants
+    - `Primary Science participants`: M3 Sep 2025 Primary Science registered participants
+    - `MS Science participants`: M3 Sep 2025 MS Science registered participants
+
+**M3 Sep 2025 Session Schedules:**
+- **Math Sessions** (Saturdays 3-5 PM):
+  - 13-Sep-2025 ✅ (completed), 27-Sep-2025, 25-Oct-2025, 8-Nov-2025, 22-Nov-2025, 6-Dec-2025, 3-Jan-2026, 17-Jan-2026
+- **Science Sessions** (Saturdays 3-5 PM):
+  - 20-Sep-2025, 11-Oct-2025, 1-Nov-2025, 15-Nov-2025, 29-Nov-2025, 10-Jan-2026, 31-Jan-2026, 14-Feb-2026
+- **Teacher Hours**: Additional Tuesday/Wednesday sessions (6-8:30 PM) based on teacher cohort participation
+
+**M3 Dashboard School Filter Groups:**
+- **TVS Academy**: Schools containing "TVS"
+- **SNS**: Schools containing "SNS" or "Shiv Nadar"
+- **Kumarans**: Schools containing "Kumaran"
+- **PSBB**: Schools containing "Padma Seshadri" or "PSBB" or "P.S.B.B"
+- **GEMS Group**: Schools containing "GEMS" or "Our Own" or "Millennium"
+- **Dr Kalmadi Shamarao**: Schools containing "Kalmadi"
+- **PICT**: Schools containing "PICT"
+- **Sanskriti The Gurukul**: Schools containing "Sanskriti" or "Gurukul" or "STG"
+
 **Logging:**
 - `logs/` directory with daily logs for all operations
 - `logs/auto_recovery*.log` - Auto-recovery monitoring logs
 - `logs/*_launchd*.log` - LaunchAgent execution logs
+- `logs/daily_extraction_*.log` - Daily extraction logs
 - Separate logs for personal vs admin processing
+
+## Current System Status (September 2025)
+
+### ✅ WORKING PERFECTLY:
+- **Full Video Downloads**: System downloads complete MP4 recordings to Google Drive
+- **Account Separation**: Admin and personal extractions go to correct folders
+- **Bulletproof Automation**: Daily scheduler works through power outages and macOS updates
+- **Duplicate Cleanup**: Successfully resolved 4 duplicate course folders in admin directory
+- **Comprehensive Extraction**: All file types (videos, audio, transcripts, AI summaries, chat logs, timelines) downloading correctly
+- **WordPress Dashboard Automation**: M3 dashboard auto-generates and publishes to https://genwise.in/m3-sep2025-dashboard
+
+### 🚀 NEW FEATURES (Sep 20, 2025):
+- **WordPress Dashboard Automation**: Full end-to-end automation from data extraction to live web dashboard
+- **OAuth2 Authentication**: Proper WordPress.com API access for Commerce plan
+- **HTML Block Rendering**: Interactive dashboard renders correctly using `<!-- wp:html -->` blocks
+- **Live URL**: https://genwise.in/m3-sep2025-dashboard automatically updated daily
+- **Complete Workflow**: Sessions → Drive → Attendance → Dashboard → WordPress (fully automated)
+
+### 🔧 RECENT FIXES (Sep 19-20, 2025):
+- **Fixed 6+ week extraction failure**: Both admin & personal automation now working
+- **Moved to account-specific folders**: Proper organization by account type
+- **Cleaned up duplicates**: Merged sessions and removed 4 duplicate course folders
+- **Enhanced error handling**: Better duplicate detection and cleanup scripts
+
+### 📂 FOLDER ORGANIZATION:
+- **Admin Folder**: `1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH` (19 unique course folders)
+- **Personal Folder**: `19qJC5y1HP7OZuia3KzaCWN7BDCwVl1x9`
+- **No Duplicates**: All course folders are unique and properly organized
 
 ## Development Notes
 
@@ -162,6 +298,7 @@ just test-admin
 - WebVTT parsing for transcript processing
 - Pandas for CSV/data manipulation
 - Pydantic for data validation and serialization
+- Account-specific routing logic in `drive_manager.py`
 
 ## Common Tasks
 
@@ -174,9 +311,23 @@ just test-admin
 1. Add credentials to `.env`
 2. Update `get_oauth_token()` in `zoom_client.py`
 3. Create new extraction script if needed
+4. Add account-specific folder ID
 
 **Debugging Extraction Issues:**
 1. Check logs in `logs/` directory
-2. Verify OAuth tokens with `just test-auth`
+2. Verify OAuth tokens with `just test-auth` or `just test-admin`
 3. Test individual account processing
 4. Check Google Drive permissions and quotas
+5. Run `python scripts/verify_cleanup.py` to check for duplicates
+
+**Managing Duplicate Folders:**
+1. Run `python scripts/fix_duplicate_folders.py` to merge and clean duplicates
+2. Use `python scripts/verify_cleanup.py` to verify cleanup success
+3. Check `HANDOVER_SUMMARY.md` for recent cleanup history
+
+## Dashboard & Monitoring
+
+- `scripts/dashboard/` - Contains various HTML dashboards for monitoring
+- Google Sheets integration for real-time session tracking
+- Attendance spreadsheet with waiting room filtering
+- Log-based monitoring and health checks

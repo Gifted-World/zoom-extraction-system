@@ -18,7 +18,7 @@ All files are automatically organized in Google Drive with proper folder structu
 ## Features
 
 - ✅ **Multi-account Support**: Processes 4 Zoom accounts simultaneously
-- ✅ **Automated Daily Extraction**: Runs at 3 AM IST via cron job
+- ✅ **Automated Daily Extraction**: Runs at 1 AM (personal) and 3 AM (admin) IST
 - ✅ **Google Drive Integration**: Organizes files in structured folders
 - ✅ **Google Sheets Reporting**: Real-time spreadsheet with all session data
 - ✅ **Duplicate Prevention**: UUID-based deduplication with cleanup
@@ -26,6 +26,9 @@ All files are automatically organized in Google Drive with proper folder structu
 - ✅ **Incremental Processing**: Only processes new sessions since July 12, 2025
 - ✅ **Error Handling**: Comprehensive logging and error recovery
 - ✅ **File Management**: Automatic cleanup of duplicate files
+- ✅ **M3 Sep 2025 Support**: Specialized handling for M3 course sessions
+- ✅ **Attendance Tracking**: Comprehensive participant data with dashboards
+- ✅ **Consolidated Email Reports**: Single daily email with session summaries
 
 ## System Architecture
 
@@ -105,18 +108,50 @@ All files are automatically organized in Google Drive with proper folder structu
 
 Run the extraction script manually:
 ```bash
+# General extraction
 python3 scripts/simple_daily_extraction.py
+
+# Personal account only
+just run-personal
+
+# Admin accounts only
+just run-admin
+
+# Catch-up extraction (processes missed sessions)
+just catch-up
 ```
 
 ### Automated Daily Extraction
 
-Set up the cron job:
-```bash
-# Edit crontab
-crontab -e
+The system runs automatically via LaunchAgent (macOS):
+- **Personal account**: 1 AM IST daily
+- **Admin accounts**: 3 AM IST daily
+- **Auto-recovery**: Survives system restarts and macOS updates
 
-# Add this line for daily execution at 3 AM IST
-0 3 * * * source /path/to/project/.env && python3 /path/to/project/scripts/simple_daily_extraction.py > /path/to/project/logs/cron_daily_extraction.log 2>&1
+Setup automated scheduling:
+```bash
+# Complete automated setup (one-time)
+just setup-complete
+
+# Or individual components
+just setup-persistent        # Persistent scheduling
+just setup-auto-recovery     # Auto-recovery monitoring
+```
+
+### M3 Sep 2025 Commands
+
+```bash
+# Test M3 notification system
+just test-notification-system
+
+# Send mentor emails for specific program
+just send-mentor-emails "Primary Math"
+
+# Send emails to all M3 mentors
+just send-all-mentor-emails
+
+# Update attendance tracking
+just update-attendance
 ```
 
 ### Google Sheets Report
@@ -190,22 +225,45 @@ To enable Smart Recording features:
 
 ## Folder Structure
 
+### General Course Organization
 The system organizes files in Google Drive as:
 ```
 Root Folder/
 ├── Course Name 1/
 │   └── Session Name_YYYY-MM-DD/
+│       ├── recording_with_speaker.mp4
+│       ├── audio_recording.m4a
 │       ├── transcript.vtt
 │       ├── ai_summary.json
 │       ├── ai_next_steps.json
-│       ├── smart_chapters.json
-│       ├── smart_highlights.json
-│       ├── zoom_video_url.txt
+│       ├── TIMELINE_timeline.txt
+│       ├── chat_log.txt
 │       └── session_metadata.json
 └── Course Name 2/
     └── Session Name_YYYY-MM-DD/
         └── [files...]
 ```
+
+### M3 Sep 2025 Specialized Structure
+M3 (My Misconception Mentor) September 2025 sessions use a specialized folder structure:
+```
+M3 Sep 2025/
+├── Pri Math/
+│   ├── Session 1/
+│   ├── Session 2/
+│   └── Teacher Hour 1/
+├── MS Math/
+│   ├── Session 1/
+│   └── Teacher Hour 1/
+├── Pri Science/          [Auto-created when first session detected]
+│   └── [Sessions as they occur]
+└── MS Science/           [Auto-created when first session detected]
+    └── [Sessions as they occur]
+```
+
+**M3 Session Detection**: Sessions are automatically detected using title patterns like:
+- "M3 Pri Math Sep 2025 - Session 1"
+- "M3 MS Science Sep 2025 - Teacher's Hours 2" → Normalized to "Teacher Hour 2"
 
 ## Logging
 

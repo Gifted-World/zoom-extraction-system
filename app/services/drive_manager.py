@@ -10,6 +10,7 @@ from googleapiclient.http import MediaFileUpload
 
 import config
 from app.models.schemas import AnalysisResult
+from app.services.m3_detector import M3SessionDetector, M3SessionInfo
 
 logger = logging.getLogger(__name__)
 
@@ -347,7 +348,161 @@ async def upload_to_drive(
         )
         
         return file_ids
-    
+
     except Exception as e:
         logger.error(f"Error uploading to Drive: {e}")
+        raise
+
+# M3 Sep 2025 Specific Functions
+
+def create_m3_folder_structure(session_title: str, root_folder_id: str = None) -> Dict[str, str]:
+    """
+    Create M3 Sep 2025 folder structure based on session title.
+
+    Args:
+        session_title: The Zoom session title
+        root_folder_id: Root folder ID to create structure in
+
+    Returns:
+        Dictionary with folder IDs and paths
+    """
+    detector = M3SessionDetector()
+    m3_info = detector.detect_m3_session(session_title)
+
+    if not m3_info.is_m3:
+        raise ValueError(f"Not an M3 session: {session_title}")
+
+    if not detector.validate_m3_info(m3_info):
+        raise ValueError(f"Invalid M3 session info: {m3_info}")
+
+    service = get_drive_service()
+    actual_root_folder = root_folder_id or config.GOOGLE_DRIVE_ROOT_FOLDER
+
+    try:
+        # Ensure M3 Sep 2025 base folder exists
+        base_folder_id = ensure_folder_exists(
+            service, m3_info.BASE_FOLDER, actual_root_folder
+        )
+        logger.info(f"M3 base folder ID: {base_folder_id}")
+
+        # Ensure subject folder exists (e.g., "Pri Math", "MS Science")
+        subject_folder_id = ensure_folder_exists(
+            service, m3_info.subject, base_folder_id
+        )
+        logger.info(f"Subject folder '{m3_info.subject}' ID: {subject_folder_id}")
+
+        # Mark subject as created if it was auto-created
+        if detector.needs_folder_creation(m3_info.subject):
+            detector.mark_subject_created(m3_info.subject)
+            logger.info(f"Auto-created new subject folder: {m3_info.subject}")
+
+        # Create session folder (e.g., "Session 1", "Teacher Hour 2")
+        session_folder_name = f"{m3_info.session_type} {m3_info.session_number}"
+        session_folder_id = ensure_folder_exists(
+            service, session_folder_name, subject_folder_id
+        )
+        logger.info(f"Session folder '{session_folder_name}' ID: {session_folder_id}")
+
+        return {
+            'base_folder_id': base_folder_id,
+            'subject_folder_id': subject_folder_id,
+            'session_folder_id': session_folder_id,
+            'folder_path': m3_info.folder_path,
+            'm3_info': m3_info.__dict__
+        }
+
+    except Exception as e:
+        logger.error(f"Error creating M3 folder structure: {e}")
+        raise
+
+def ensure_folder_exists(service, folder_name: str, parent_folder_id: str) -> str:
+    """
+    Ensure a folder exists in the specified parent, create if it doesn't exist.
+
+    Args:
+        service: Google Drive service instance
+        folder_name: Name of the folder to ensure exists
+        parent_folder_id: Parent folder ID
+
+    Returns:
+        Folder ID of the existing or newly created folder
+    """
+    try:
+        # Search for existing folder
+        escaped_name = folder_name.replace("'", "\\'")
+        query = f"name = '{escaped_name}' and mimeType = 'application/vnd.google-apps.folder' and '{parent_folder_id}' in parents and trashed = false"
+
+        if config.USE_SHARED_DRIVE:
+            results = service.files().list(
+                q=query,
+                corpora="drive",
+                driveId=config.GOOGLE_SHARED_DRIVE_ID,
+                includeItemsFromAllDrives=True,
+                supportsAllDrives=True
+            ).execute()
+        else:
+            results = service.files().list(q=query).execute()
+
+        if results.get('files'):
+            folder_id = results['files'][0]['id']
+            logger.debug(f"Found existing folder: {folder_name}")
+            return folder_id
+
+        # Create new folder
+        file_metadata = {
+            'name': folder_name,
+            'mimeType': 'application/vnd.google-apps.folder',
+            'parents': [parent_folder_id]
+        }
+
+        if config.USE_SHARED_DRIVE:
+            file_metadata['driveId'] = config.GOOGLE_SHARED_DRIVE_ID
+            folder = service.files().create(
+                body=file_metadata,
+                fields='id',
+                supportsAllDrives=True
+            ).execute()
+        else:
+            folder = service.files().create(
+                body=file_metadata,
+                fields='id'
+            ).execute()
+
+        folder_id = folder.get('id')
+        logger.info(f"Created new folder: {folder_name} (ID: {folder_id})")
+        return folder_id
+
+    except Exception as e:
+        logger.error(f"Error ensuring folder exists '{folder_name}': {e}")
+        raise
+
+async def create_m3_session_folder(session_title: str, session_date: str, root_folder_id: str = None) -> Dict[str, str]:
+    """
+    Create M3 session folder structure and return folder information.
+
+    Args:
+        session_title: The Zoom session title
+        session_date: Session date in YYYY-MM-DD format
+        root_folder_id: Root folder ID
+
+    Returns:
+        Dictionary with folder IDs and M3 information
+    """
+    try:
+        # Create M3 folder structure
+        folder_info = create_m3_folder_structure(session_title, root_folder_id)
+
+        # Add session date to the result
+        folder_info['session_date'] = session_date
+        folder_info['session_title'] = session_title
+
+        logger.info(f"M3 session folder created successfully:")
+        logger.info(f"  Title: {session_title}")
+        logger.info(f"  Path: {folder_info['folder_path']}")
+        logger.info(f"  Session Folder ID: {folder_info['session_folder_id']}")
+
+        return folder_info
+
+    except Exception as e:
+        logger.error(f"Error creating M3 session folder: {e}")
         raise 

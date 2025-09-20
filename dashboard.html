@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenWise Zoom Extraction Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .account-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .account-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+
+        .account-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .account-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-right: 1rem;
+            color: white;
+        }
+
+        .admin-icon {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .personal-icon {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .account-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .account-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .links-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .link-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 8px;
+            text-decoration: none;
+            color: #667eea;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .link-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+
+        .link-icon {
+            margin-right: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .attendance-section {
+            margin-top: 2rem;
+        }
+
+        .attendance-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .attendance-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+        }
+
+        .attendance-card h3 {
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .attendance-card p {
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 1.5rem;
+        }
+
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.75rem 2rem;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .cta-button:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 GenWise Zoom Dashboard</h1>
+            <p>Real-time access to all recorded sessions and attendance tracking</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">38</div>
+                <div class="stat-label">Total Sessions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">486</div>
+                <div class="stat-label">Attendance Records</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">3</div>
+                <div class="stat-label">Active Accounts</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Automation Status</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Admin Accounts -->
+            <div class="account-card">
+                <div class="account-header">
+                    <div class="account-icon admin-icon">👥</div>
+                    <div>
+                        <div class="account-title">Admin Accounts</div>
+                        <div class="account-subtitle">sowmya@genwise.in • janani@genwise.in</div>
+                    </div>
+                </div>
+                <div class="links-grid">
+                    <a href="https://drive.google.com/drive/folders/1wsHGFOcWu1TMcFdOM1Sw0LI-wI4God_4" class="link-item" target="_blank">
+                        <span class="link-icon">📁</span>
+                        All Recordings (Google Drive)
+                    </a>
+                    <a href="https://docs.google.com/spreadsheets/d/1WYwqgV9Mz1WPGwEVlHFijF-hekM5YcZfA1vRKvUNvRY/edit" class="link-item" target="_blank">
+                        <span class="link-icon">📊</span>
+                        Sessions Report
+                    </a>
+                    <a href="https://drive.google.com/drive/folders/1Ol8Rf4tr65dnyNUCfm5Nb_EBZ9jgwlhm" class="link-item" target="_blank">
+                        <span class="link-icon">🎓</span>
+                        My Misconception Mentor
+                    </a>
+                    <a href="https://drive.google.com/drive/folders/1av6OJ0l6hFilwiwx1pkGsyPSjCMaNgx3" class="link-item" target="_blank">
+                        <span class="link-icon">📐</span>
+                        M3 - Middle School Math
+                    </a>
+                    <a href="https://drive.google.com/drive/folders/1CZYZAwPkvny-yW-_d7_3zBqxrbFnX-g9" class="link-item" target="_blank">
+                        <span class="link-icon">⏰</span>
+                        Teacher's Hours
+                    </a>
+                </div>
+            </div>
+
+            <!-- Personal Account -->
+            <div class="account-card">
+                <div class="account-header">
+                    <div class="account-icon personal-icon">👤</div>
+                    <div>
+                        <div class="account-title">Personal Account</div>
+                        <div class="account-subtitle">vishnu@genwise.in</div>
+                    </div>
+                </div>
+                <div class="links-grid">
+                    <a href="https://drive.google.com/drive/folders/1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH" class="link-item" target="_blank">
+                        <span class="link-icon">📁</span>
+                        All Recordings (Google Drive)
+                    </a>
+                    <a href="#" class="link-item" style="opacity: 0.6; pointer-events: none;">
+                        <span class="link-icon">💤</span>
+                        No Recent Sessions
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Tracking -->
+        <div class="attendance-section">
+            <div class="attendance-card">
+                <h3>📋 Consolidated Attendance Tracker</h3>
+                <p>Real-time attendance data from all sessions with waiting room filtering</p>
+                <a href="https://docs.google.com/spreadsheets/d/1QM1ewE6GbPxX0iiqdW0XbSXjBB4bGhgxbYp84Dn8xO8/edit" class="cta-button" target="_blank">
+                    <span style="margin-right: 0.5rem;">📊</span>
+                    View Attendance Dashboard
+                </a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Last updated: September 16, 2025 • Automated extraction running daily at 1:00 AM & 3:00 AM IST</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+
+🚀 WORDPRESS DASHBOARD UPLOAD - AUTOMATED INSTRUCTIONS
+======================================================================
+
+📊 Dashboard Details:
+  File: wordpress_m3_dashboard_20250920_152421.html
+  Size: 108,953 bytes
+  Generated: 2025-09-20 15:24:21
+  Site: https://genwise.in
+  Username: rajeshpanch
+
+📋 QUICK UPLOAD STEPS:
+======================================================================
+
+1. 📂 Open file: scripts/dashboard/wordpress_m3_dashboard_20250920_152421.html
+2. 🔗 Go to: https://genwise.in/wp-admin
+3. 📄 Pages → Add New (or find existing "M3 Sep 2025 Attendance Dashboard")
+4. ✏️  Switch to HTML/Code editor (NOT visual editor)
+5. 📋 Copy ALL content from the file and paste it
+6. 📝 Title: "M3 Sep 2025 Attendance Dashboard"
+7. 🔗 Slug: "m3-dashboard"
+8. 🚀 Publish
+9. 🌐 Access at: https://genwise.in/m3-dashboard
+
+💡 AUTOMATION FEATURES:
+======================================================================
+- Dashboard auto-generated with latest data
+- File pre-named for easy identification
+- Ready-to-paste HTML content
+- Responsive design with filters
+- CSV export functionality included
+
+🔄 TO AUTOMATE DAILY:
+======================================================================
+Add to your daily extraction workflow:
+  python scripts/wordpress_dashboard_helper.py
+
+Or use: just update-wordpress-ready
+
+✅ READY FOR UPLOAD!
+======================================================================
