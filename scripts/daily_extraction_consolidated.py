@@ -132,6 +132,33 @@ def regenerate_dashboard():
     else:
         print(f"Dashboard script not found: {dashboard_script}")
 
+def update_wordpress_dashboard():
+    """Update WordPress dashboard with latest data."""
+    print("\nUpdating WordPress dashboard...")
+
+    wordpress_script = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "wordpress_curl_solution.py"
+    )
+
+    if os.path.exists(wordpress_script):
+        try:
+            result = subprocess.run(
+                [sys.executable, wordpress_script],
+                capture_output=True,
+                text=True,
+                timeout=120
+            )
+            if result.returncode == 0:
+                print("WordPress dashboard updated successfully")
+                print("🔗 Live at: https://genwise.in/m3-sep2025-dashboard/")
+            else:
+                print(f"WordPress update failed: {result.stderr}")
+        except Exception as e:
+            print(f"Failed to update WordPress dashboard: {e}")
+    else:
+        print(f"WordPress script not found: {wordpress_script}")
+
 def main():
     """Main execution function."""
 
@@ -148,6 +175,9 @@ def main():
 
     # Regenerate dashboard
     regenerate_dashboard()
+
+    # Update WordPress dashboard
+    update_wordpress_dashboard()
 
     # Send consolidated email report
     print("\n" + "="*60)
