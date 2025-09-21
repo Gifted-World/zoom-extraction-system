@@ -1,0 +1,3417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M3 Sep 2025 - Final Attendance Dashboard</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: #f5f7fa; }
+        .dashboard-header { text-align: center; margin-bottom: 30px; }
+        .dashboard-title { color: #4a90e2; font-size: 2.5em; margin: 0; }
+        .dashboard-subtitle { color: #666; margin: 10px 0; }
+        .controls { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .control-row { display: flex; gap: 20px; margin-bottom: 15px; align-items: center; flex-wrap: wrap; }
+        .control-group { display: flex; flex-direction: column; min-width: 200px; }
+        .control-label { font-weight: 600; margin-bottom: 5px; }
+        .control-select { padding: 8px; border: 2px solid #e1e5e9; border-radius: 6px; font-size: 14px; }
+        .control-button { padding: 10px 20px; background: #4a90e2; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .control-button:hover { background: #357abd; }
+        .matrix-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        .matrix-table th, .matrix-table td { padding: 10px; text-align: left; border-bottom: 1px solid #e1e5e9; }
+        .matrix-table th { background: #f8f9fa; font-weight: 600; position: sticky; top: 0; }
+        .serial-col { width: 40px; text-align: center; }
+        .participant-col { width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .email-col { width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .school-col { width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .attendance-col { width: 80px; text-align: center; font-weight: bold; }
+        .date-col { width: 80px; text-align: center; }
+        .session-happened { background: #e8f5e8; }
+        .session-scheduled { background: #fff3cd; }
+        .attendance-cell { text-align: center; font-size: 16px; }
+        .attended { background: #d4edda; }
+        .absent { background: #f8d7da; }
+        .scheduled { background: #fff3cd; }
+        .no-data { text-align: center; padding: 40px; color: #666; background: white; border-radius: 8px; }
+        .table-container { max-height: 600px; overflow-y: auto; border-radius: 8px; }
+        .school-visible .school-col { width: 200px; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">📚 M3 Sep 2025 - Final Attendance Dashboard</h1>
+        <p class="dashboard-subtitle">My Misconception Mentor | September 2025 Edition</p>
+        <p class="dashboard-subtitle">Generated: 2025-09-20 16:01:22</p>
+    </div>
+
+    <div class="controls">
+        <div class="control-row">
+            <div class="control-group">
+                <label class="control-label">Course:</label>
+                <select id="courseSelect" class="control-select" onchange="loadCourse()">
+                    <option value="">Choose a course...</option>
+                    <option value="MSMath">MS Math</option><option value="MSScience">MS Science</option><option value="PriMath">Pri Math</option><option value="PriScience">Pri Science</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="control-label">School Filter:</label>
+                <select id="schoolFilter" class="control-select" onchange="applyFilters()">
+                    <option value="">All Schools</option>
+                    <option value="GROUP:Dr Kalmadi Shamarao">Dr Kalmadi Shamarao (Group)</option><option value="GROUP:GEMS Group">GEMS Group (Group)</option><option value="GROUP:Kumarans">Kumarans (Group)</option><option value="GROUP:PICT">PICT (Group)</option><option value="GROUP:PSBB">PSBB (Group)</option><option value="GROUP:SNS">SNS (Group)</option><option value="GROUP:Sanskriti The Gurukul">Sanskriti The Gurukul (Group)</option><option value="GROUP:TVS Academy">TVS Academy (Group)</option><option disabled>── Individual Schools ──</option><option value="SCHOOL:Independent - non paying">Independent - non paying</option><option value="SCHOOL:Kaveri International School">Kaveri International School</option><option value="SCHOOL:Parent">Parent</option><option value="SCHOOL:The Doon's girls school">The Doon's girls school</option><option value="SCHOOL:The Sobha Academy, Palakkad">The Sobha Academy, Palakkad</option><option value="SCHOOL:Udgam School for Children, Thaltej, Ahmedabad">Udgam School for Children, Thaltej, Ahmedabad</option><option value="SCHOOL:Vidyan Earth School">Vidyan Earth School</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="control-label">Sort Order:</label>
+                <select id="sortOrder" class="control-select" onchange="applyFilters()">
+                    <option value="registration">Registration Order</option>
+                    <option value="alphabetical">Alphabetical</option>
+                    <option value="attendance">By Attendance Rate</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label class="control-label">Export:</label>
+                <button class="control-button" onclick="exportToCSV()">Download CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="courseContent"></div>
+
+    <script>
+        const courseDataMap = {
+  "MSMath": {
+    "participants": [
+      {
+        "serial": 1,
+        "name": "Bineeta Nath",
+        "email": "bineeta.nath@sanskritithegurukul.in",
+        "school": "Sanskriti the Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 2,
+        "name": "Gargi Das",
+        "email": "gargi.das@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 3,
+        "name": "Gitasree Sarker",
+        "email": "gitasree.sarker@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 4,
+        "name": "Jaideep Borah",
+        "email": "jaideep.borah@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 5,
+        "name": "MD RAKIBUDDIN AHMED",
+        "email": "rakibuddin.ahmed@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 6,
+        "name": "Sanjay Purkayastha",
+        "email": "sanjay.purkayastha@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 7,
+        "name": "Shayanti Chakraborty",
+        "email": "shayanti.chakraborty@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 8,
+        "name": "Gomathy S",
+        "email": "kknmatgomathy@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavani Sr. Sec school",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 9,
+        "name": "Jeya Chitra T",
+        "email": "kknmatjeychitra@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 10,
+        "name": "Divya",
+        "email": "divyaanbarasu19@gmail.com",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School, Siruseri",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 11,
+        "name": "Pratheeba Thirunavukkarasu",
+        "email": "pratheeba.t2_oob@gemsedu.com",
+        "school": "Our Own English High School Sharjah Boys",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 12,
+        "name": "Iram Shaikh",
+        "email": "iram.s_oow@gemsedu.com",
+        "school": "Our Own High School Dubai",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 13,
+        "name": "Shreya Katagade",
+        "email": "katagadeshreya@gmail.com",
+        "school": "Dr. Kalmadi Shamaro (Ganesh Nagar branch)",
+        "schoolGroup": "Dr Kalmadi Shamarao",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 14,
+        "name": "Malathi Nambishan",
+        "email": "malathi@udgamschool.com",
+        "school": "Udgam School for Children, Thaltej, Ahmedabad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 1,
+        "attendanceRate": "0/1 (0%)",
+        "sessions": {
+          "09/13": "Absent",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      }
+    ],
+    "dates": [
+      "09/13",
+      "09/27",
+      "10/25",
+      "11/08",
+      "11/22",
+      "12/06",
+      "01/03",
+      "01/17"
+    ],
+    "actualDates": [
+      "09/13"
+    ]
+  },
+  "MSScience": {
+    "participants": [
+      {
+        "serial": 1,
+        "name": "Veena Harish",
+        "email": "veena.h@kumarans.org",
+        "school": "Sri Kumaran Children's Academy",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 2,
+        "name": "Pushkala Parasuraman",
+        "email": "pushkala.parasuraman@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 3,
+        "name": "Sanchita Samanta",
+        "email": "sanchita.samanta@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 4,
+        "name": "Shailaja Padki",
+        "email": "shylaja.padki@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 5,
+        "name": "Archana Sudeep",
+        "email": "archana.sudeep@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 6,
+        "name": "Laxmi Ananda Rao",
+        "email": "laxmi.shandilya@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 7,
+        "name": "Sheela V Ravi",
+        "email": "Sheela.V.Ravi@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 8,
+        "name": "Manasi Suraj Doddannavar",
+        "email": "manasi.suraj.doddannavar@kumarans.org",
+        "school": "Sri Kumaran Public School",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 9,
+        "name": "Shikha Garg",
+        "email": "shikha.garg@kumarans.org",
+        "school": "Sri Kumaran Public School",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 10,
+        "name": "Anjana Deshpande",
+        "email": "anjana.deshpande@kumarans.org",
+        "school": "Sri Kumaran Public School",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 11,
+        "name": "JIMMY GEORGE",
+        "email": "jimmy@pictmodelschool.edu.in",
+        "school": "PICT MODEL SCHOOL",
+        "schoolGroup": "PICT",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 12,
+        "name": "Ms. ADITI GHOSH",
+        "email": "aditi@pictmodelschool.edu.in",
+        "school": "PICT Model School, Pune",
+        "schoolGroup": "PICT",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 13,
+        "name": "Praveen A V",
+        "email": "praveen.v@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 14,
+        "name": "Sruthi V Nair",
+        "email": "sruthi.v@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 15,
+        "name": "Suma  P N",
+        "email": "suma.pn@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 16,
+        "name": "Supriya Prabhakaran",
+        "email": "supriya.p@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 17,
+        "name": "Vanisree K V",
+        "email": "vanisree.kv@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 18,
+        "name": "Vinitha M",
+        "email": "vinitha.m@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 19,
+        "name": "Nisha A B",
+        "email": "nisha.a@thesobhaacademy.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 20,
+        "name": "Dr Ankita Kataky",
+        "email": "ankita.kataky@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 21,
+        "name": "Ruchi Rai",
+        "email": "ruchi.rai@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 22,
+        "name": "Saraswati Rai",
+        "email": "saraswati.rai@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 23,
+        "name": "Chitkala Shanker",
+        "email": "chitkala@tvses.org",
+        "school": "TVSES- TVS Educational Society, Chennai",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 24,
+        "name": "Jyothi E",
+        "email": "jyothi@tvsatumkur.com",
+        "school": "TVSA Tumkur",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 25,
+        "name": "Ayesha Tanveen",
+        "email": "ayesha@tvsatumkur.com",
+        "school": "TVS Academy, Tumkur",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 26,
+        "name": "ABEETHA GUJAMBAL M S",
+        "email": "abeetha@tvsatvmalai.com",
+        "school": "TVS ACADEMY MONTESSORI AND ENGLISH MEDIUM SCHOOLADAIYUR, Tiruvannamalai",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 27,
+        "name": "MEGALA V",
+        "email": "megala.v@tvsatvmalai.com",
+        "school": "TVS ACADEMY MONTESSORI AND ENGLISH MEDIUM SCHOOLADAIYUR, Tiruvannamalai",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 28,
+        "name": "Brinda R",
+        "email": "brindha@tvsahosur.com",
+        "school": "TVS, Hosur",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 29,
+        "name": "Shivangi Sharma",
+        "email": "shivangi.sharma@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 30,
+        "name": "Sakshi Ganotra",
+        "email": "sakshi.ganotra@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 31,
+        "name": "Servepriya Paul",
+        "email": "servepriya.paul@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 32,
+        "name": "Garima Grover",
+        "email": "garima.grover@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 33,
+        "name": "Tabassum Khan",
+        "email": "tabassum@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 34,
+        "name": "Sneha Sobti",
+        "email": "sneha.sobti@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 35,
+        "name": "Kilkam Jain Pandey",
+        "email": "kilkam.jain@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 36,
+        "name": "E.Anusooya",
+        "email": "anusooyaudayamoorthy@gmail.com",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School.",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 37,
+        "name": "K Anusha",
+        "email": "kknscianusha@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavan Sr sec schoo, KK Nagar",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 38,
+        "name": "Vishnupriya CL",
+        "email": "clvpriya97@gmail.com",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School KKNagar",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 39,
+        "name": "Megha Viswanath K",
+        "email": "meghakviswa@gmail.com",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School,Siruseri",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 40,
+        "name": "Sandhya Singh",
+        "email": "sandhya.s1_oob@gemsedu.com",
+        "school": "Our Own English High School Sharjah Boys",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 41,
+        "name": "Uzma Fatima",
+        "email": "uzma.f_oow@gemsedu.com",
+        "school": "Our Own High School Dubai",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 42,
+        "name": "Anamika Soni",
+        "email": "anamikasoni120822@gmail.com",
+        "school": "Kaveri International School",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 43,
+        "name": "Ashwini Joshi",
+        "email": "ashwini.joshi@kaveri.edu.in",
+        "school": "Dr. Kalmadi Shamarao",
+        "schoolGroup": "Dr Kalmadi Shamarao",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 44,
+        "name": "Smita Vanarse",
+        "email": "smita.vanarase@kaveri.edu.in",
+        "school": "Dr. Kalmadi Shamarao (Ganesh Nagar branch)",
+        "schoolGroup": "Dr Kalmadi Shamarao",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 45,
+        "name": "ANIRBAN NANDY",
+        "email": "anirban.nandy@sanskritithegurukul.in",
+        "school": "SANSKRITI THE GURUKUL",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 46,
+        "name": "Aswathy Vijayakumar Jayasree",
+        "email": "aswathy.v2_nms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 47,
+        "name": "Marsha De Lima E Rodrigues",
+        "email": "marsha.d_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 48,
+        "name": "Lelitha Senan",
+        "email": "lelitha.s_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 49,
+        "name": "Sheela Aji",
+        "email": "sheela.a_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      }
+    ],
+    "dates": [
+      "09/20",
+      "10/11",
+      "11/01",
+      "11/15",
+      "11/29",
+      "01/10",
+      "01/31",
+      "02/14"
+    ],
+    "actualDates": []
+  },
+  "PriMath": {
+    "participants": [
+      {
+        "serial": 1,
+        "name": "UTHIRA. A",
+        "email": "uttira@tvsahosur.com",
+        "school": "TVS ACADEMY HOSUR",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 2,
+        "name": "G Ashok Kumar",
+        "email": "ashokkumar.g@tvsatvmalai.com",
+        "school": "TVS ACADEMY MONTESSORI AND ENGLISH MEDIUM SCHOOLADAIYUR",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 3,
+        "name": "Debjani Das Bhattacharjee",
+        "email": "debjani.dasbhattacharjee@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 4,
+        "name": "Diksha Jain",
+        "email": "jaindeeksha101294@gmail.com",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 1,
+        "attendanceRate": "0/1 (0%)",
+        "sessions": {
+          "09/13": "Absent",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 5,
+        "name": "Halosha Megi",
+        "email": "halosha.megi@sanskritithegurukul.in",
+        "school": "Sanskiti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 6,
+        "name": "Joya Bhattacharjee",
+        "email": "joya.bhattacharjee@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 7,
+        "name": "Minakshi Choudhury",
+        "email": "meenakshi.choudhury@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 8,
+        "name": "Sumitra Sarathy",
+        "email": "sumitra.sarathy@sanskritithegurukul.in",
+        "school": "Sanskriti The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 9,
+        "name": "Tapasya Borah",
+        "email": "tapasya.borah@sanskritithegurukul.in",
+        "school": "Sanskriti- The Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 10,
+        "name": "Vidhya Govindan",
+        "email": "thegymfoundation@gmail.com",
+        "school": "Independent - non paying",
+        "schoolGroup": "Other",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 11,
+        "name": "Neha Kaushal",
+        "email": "neha.kaushal@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 12,
+        "name": "Tarang Mittal",
+        "email": "tarang.mittal@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 13,
+        "name": "Monika Kalra",
+        "email": "monika.kalra@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 14,
+        "name": "Veena Tripathi",
+        "email": "veena.tripathi@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 15,
+        "name": "Jyoti Modi",
+        "email": "jyoti.modi@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 16,
+        "name": "Qamar Fatima",
+        "email": "qamar@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 17,
+        "name": "Aditi Johar",
+        "email": "aditi.johar@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 18,
+        "name": "M.Jayashree",
+        "email": "jaishreem13@gmail.com",
+        "school": "PSBB.Sr Sec.School, Siruseri",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 19,
+        "name": "Sulochana Vetrivel",
+        "email": "kknprisulochana@psbbschools.edu.in",
+        "school": "PSBB SS School, Kk Nagar",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 20,
+        "name": "Mrs.Sakthivelu Sankari",
+        "email": "kknpmatsankari@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 21,
+        "name": "S. Srividya",
+        "email": "kknprisrividyas@psbbschools.edu.in",
+        "school": "PSBB, KK NAGAR",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 22,
+        "name": "Caroline Ajith",
+        "email": "caroline.a_oob@gemsedu.com",
+        "school": "Our Own English High School Sharjah Boys",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 23,
+        "name": "Asish Arul",
+        "email": "asish.arul@gmail.com",
+        "school": "Parent",
+        "schoolGroup": "Other",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 24,
+        "name": "Ritha Bijumon",
+        "email": "ritha.b_oow@gemsedu.com",
+        "school": "Our Own High School Dubai",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 25,
+        "name": "Vanadana Choudhary",
+        "email": "vandana.choudhary@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 1,
+        "totalSessions": 1,
+        "attendanceRate": "1/1 (100%)",
+        "sessions": {
+          "09/13": "Present",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      },
+      {
+        "serial": 26,
+        "name": "Sridevi Sridharan",
+        "email": "s.sridevi25@gmail.com",
+        "school": "Vidyan Earth School",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 1,
+        "attendanceRate": "0/1 (0%)",
+        "sessions": {
+          "09/13": "Absent",
+          "09/27": "Scheduled",
+          "10/25": "Scheduled",
+          "11/08": "Scheduled",
+          "11/22": "Scheduled",
+          "12/06": "Scheduled",
+          "01/03": "Scheduled",
+          "01/17": "Scheduled"
+        }
+      }
+    ],
+    "dates": [
+      "09/13",
+      "09/27",
+      "10/25",
+      "11/08",
+      "11/22",
+      "12/06",
+      "01/03",
+      "01/17"
+    ],
+    "actualDates": [
+      "09/13"
+    ]
+  },
+  "PriScience": {
+    "participants": [
+      {
+        "serial": 1,
+        "name": "Hema R",
+        "email": "hema.r@kumarans.org",
+        "school": "Sri Kumaran Children's Academy",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 2,
+        "name": "Annapurna Iyer",
+        "email": "annapurna.iyer@kumarans.org",
+        "school": "Sri Kumaran Children's Home - CBSE",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 3,
+        "name": "Hema Natarajan",
+        "email": "hema.natarajan@kumarans.org",
+        "school": "Sri Kumaran Public School",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 4,
+        "name": "Vinita Singh",
+        "email": "vinita.singh@kumarans.org",
+        "school": "Sri Kumaran Public School",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 5,
+        "name": "SANGEETA DHANANJAY GUNDRE",
+        "email": "sangeeta@pictmodelschool.edu.in",
+        "school": "PICT MODEL SCHOOL",
+        "schoolGroup": "PICT",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 6,
+        "name": "Payal Ghosal",
+        "email": "payalghosal@pictmodelschool.edu.in",
+        "school": "PICT MODEL SCHOOL",
+        "schoolGroup": "PICT",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 7,
+        "name": "Pramila Nawale",
+        "email": "pramila.nawale@pictmodelschool.edu.in",
+        "school": "PICT Model School",
+        "schoolGroup": "PICT",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 8,
+        "name": "Sreeja C S",
+        "email": "tsasreeja@gmail.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 9,
+        "name": "Subha P S",
+        "email": "subhadiyaratheesh@gmail.com",
+        "school": "The Sobha Academy, Palakkad",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 10,
+        "name": "Arunima Seal",
+        "email": "arunima.seal@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 11,
+        "name": "Dhritee Sharma",
+        "email": "dhritee.sharma@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 12,
+        "name": "Dhritiroj Medhi",
+        "email": "dhritiroj.medhi@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 13,
+        "name": "Diksha Jain",
+        "email": "diksha.jain@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 14,
+        "name": "Jimishree Patowary",
+        "email": "jimishree.patowary@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 15,
+        "name": "Nikita Hazarika",
+        "email": "nikita.hazarika@sanskritithegurukul.in",
+        "school": "Sakskriti Gurukul",
+        "schoolGroup": "Sanskriti The Gurukul",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 16,
+        "name": "R. Preethi",
+        "email": "preethi.r@tvsahosur.com",
+        "school": "TVS ACADEMY",
+        "schoolGroup": "TVS Academy",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 17,
+        "name": "Reena Gusain",
+        "email": "rg@thedoongirlsschool.com",
+        "school": "The Doon's girls school",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 18,
+        "name": "Megha Thapa",
+        "email": "megha.thapa@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 19,
+        "name": "Pallavi Mahajan",
+        "email": "pallavi.mahajan@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 20,
+        "name": "Anshupriya",
+        "email": "anshu.priya@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 21,
+        "name": "Punita Rishi Josan",
+        "email": "punita.josan@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 22,
+        "name": "Arushi Kathuria",
+        "email": "arushi.kathuria@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 23,
+        "name": "Srishti Jaidka",
+        "email": "srishti.jaidka@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 24,
+        "name": "Shalin Ann Philip",
+        "email": "shalin.philip@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 25,
+        "name": "Nitu Saini",
+        "email": "nitu.saini@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 26,
+        "name": "Shipra Mittal",
+        "email": "shipra.mittal@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 27,
+        "name": "Gaganpreet Kaur",
+        "email": "gaganpreet.kaur@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 28,
+        "name": "Shivani Batra",
+        "email": "shivani.batra@sns.edu.in",
+        "school": "SNS Faridabad",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 29,
+        "name": "Srividya Swaminathan",
+        "email": "srividya.swaminathan@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 30,
+        "name": "Rebecca Matthew",
+        "email": "rebecca.mathew@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 31,
+        "name": "Romita Basu",
+        "email": "romita.chowdhury@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 32,
+        "name": "Tanya Sachdeva",
+        "email": "tanya.sachdeva@sns.edu.in",
+        "school": "SNS Gurgaon",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 33,
+        "name": "Sakshi Goyal",
+        "email": "sakshi.goyal@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 34,
+        "name": "Isha Mungia",
+        "email": "isha.mungia@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 35,
+        "name": "Jayshree",
+        "email": "jayshree.basappa@sns.edu.in",
+        "school": "SNS Noida",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 36,
+        "name": "B.Jayapriya",
+        "email": "jaipriya27jaipriya@gmail.com",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 37,
+        "name": "Aparna Krishna",
+        "email": "kknpriaparna@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 38,
+        "name": "M. Sujatha",
+        "email": "mail2suja1812@gmail.com",
+        "school": "PSBB senior secondary school",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 39,
+        "name": "P.Kamatchi",
+        "email": "tngscikamatchi@psbbschools.edu.in",
+        "school": "Padma Seshadri Bala Bhavan Senior Secondary School",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 40,
+        "name": "Muthulakshmi S",
+        "email": "tngprimuthulakshmi@psbbschools.edu.in",
+        "school": "PSBBSS SCHOOL  T NAGAR",
+        "schoolGroup": "PSBB",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 41,
+        "name": "Gini Anish",
+        "email": "gini.a_oob@gemsedu.com",
+        "school": "Our Own English High School Sharjah Boys",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 42,
+        "name": "Julia Osben",
+        "email": "julia.o_oow@gemsedu.com",
+        "school": "Our Own High School Dubai",
+        "schoolGroup": "GEMS Group",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 43,
+        "name": "Mrs. Meenakshi Seshadri",
+        "email": "meenakshi.seshadri@kumarans.org",
+        "school": "Sri Kumaran Children's Home",
+        "schoolGroup": "Kumarans",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 44,
+        "name": "Nishu Gupta",
+        "email": "nishu.gupta@sns.edu.in",
+        "school": "SNS Observer",
+        "schoolGroup": "SNS",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 45,
+        "name": "Ms. Sabeena Abdul Kareem",
+        "email": "Sabeena.a_gms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 46,
+        "name": "Ms. Sunitha Sudheer",
+        "email": "Sunitha.s_gms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 47,
+        "name": "Adith PV",
+        "email": "adith.p_nms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 48,
+        "name": "Swathy Tharavath",
+        "email": "adith.p_nms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 49,
+        "name": "Sochipemwon Longleng",
+        "email": "sochipemwon.l_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 50,
+        "name": "Carol D'Souza",
+        "email": "carol.d_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      },
+      {
+        "serial": 51,
+        "name": "Munira Mandsorwala",
+        "email": "munira.m_tms@gemsedu.com",
+        "school": "",
+        "schoolGroup": "Other",
+        "attendedSessions": 0,
+        "totalSessions": 0,
+        "attendanceRate": "0/0 (0%)",
+        "sessions": {
+          "09/20": "Scheduled",
+          "10/11": "Scheduled",
+          "11/01": "Scheduled",
+          "11/15": "Scheduled",
+          "11/29": "Scheduled",
+          "01/10": "Scheduled",
+          "01/31": "Scheduled",
+          "02/14": "Scheduled"
+        }
+      }
+    ],
+    "dates": [
+      "09/20",
+      "10/11",
+      "11/01",
+      "11/15",
+      "11/29",
+      "01/10",
+      "01/31",
+      "02/14"
+    ],
+    "actualDates": []
+  }
+};
+
+        let currentCourseData = [];
+        let currentCourse = '';
+        let currentCourseInfo = {};
+
+        function loadCourse() {
+            const courseSelect = document.getElementById('courseSelect');
+            const selectedCourse = courseSelect.value;
+
+            if (!selectedCourse) {
+                // Check if a school filter is selected for cross-course view
+                const schoolFilter = document.getElementById('schoolFilter').value;
+                if (schoolFilter) {
+                    showCrossCourseView(schoolFilter);
+                } else {
+                    document.getElementById('courseContent').innerHTML = '';
+                    currentCourse = '';
+                    currentCourseData = [];
+                    populateAllSchoolsDropdown();
+                }
+                return;
+            }
+
+            currentCourse = selectedCourse;
+            currentCourseInfo = courseDataMap[selectedCourse] || {};
+            currentCourseData = currentCourseInfo.participants || [];
+
+            updateSchoolDropdown(currentCourseData);
+            showCourseMatrix();
+            applyFilters();
+        }
+
+        function showCourseMatrix() {
+            const contentDiv = document.getElementById('courseContent');
+
+            if (!currentCourseData.length) {
+                contentDiv.innerHTML = '<div class="no-data">No data available for selected course</div>';
+                return;
+            }
+
+            contentDiv.innerHTML = `
+                <div class="table-container">
+                    <table class="matrix-table" id="attendanceTable">
+                        <thead id="tableHead"></thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>`;
+        }
+
+        function applyFilters() {
+            const courseSelect = document.getElementById('courseSelect');
+            const schoolFilter = document.getElementById('schoolFilter').value;
+
+            // If no course selected but school filter selected, show cross-course view
+            if (!courseSelect.value && schoolFilter) {
+                showCrossCourseView(schoolFilter);
+                return;
+            }
+
+            if (!currentCourse || !currentCourseData.length) return;
+
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            let filteredData = [...currentCourseData];
+
+            // Apply school filter
+            if (schoolFilter) {
+                if (schoolFilter.startsWith('GROUP:')) {
+                    const groupName = schoolFilter.replace('GROUP:', '');
+                    filteredData = filteredData.filter(p => p.schoolGroup === groupName);
+                } else if (schoolFilter.startsWith('SCHOOL:')) {
+                    const schoolName = schoolFilter.replace('SCHOOL:', '');
+                    filteredData = filteredData.filter(p => p.school === schoolName);
+                }
+            }
+
+            // Apply sorting
+            if (sortOrder === 'alphabetical') {
+                filteredData.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (sortOrder === 'attendance') {
+                filteredData.sort((a, b) => b.attendedSessions - a.attendedSessions);
+            }
+
+            renderTable(filteredData, schoolFilter);
+        }
+
+        function renderTable(data, showSchool) {
+            const thead = document.getElementById('tableHead');
+            const tbody = document.getElementById('tableBody');
+            const table = document.getElementById('attendanceTable');
+
+            if (showSchool) {
+                table.classList.add('school-visible');
+            } else {
+                table.classList.remove('school-visible');
+            }
+
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="100%" class="no-data">No participants match the current filters</td></tr>';
+                return;
+            }
+
+            // Generate headers
+            const dates = currentCourseInfo.dates || [];
+            const actualDates = currentCourseInfo.actualDates || [];
+
+            const schoolHeader = showSchool ? '<th class="school-col">School</th>' : '';
+            const dateHeaders = dates.map(date => {
+                const isActual = actualDates.includes(date);
+                const statusClass = isActual ? 'session-happened' : 'session-scheduled';
+                return `<th class="date-col ${statusClass}">${date}</th>`;
+            }).join('');
+
+            thead.innerHTML = `
+                <tr>
+                    <th class="serial-col">#</th>
+                    <th class="participant-col">Participant</th>
+                    <th class="email-col">Email</th>
+                    ${schoolHeader}
+                    ${dateHeaders}
+                    <th class="attendance-col">Attendance</th>
+                </tr>`;
+
+            tbody.innerHTML = data.map((participant, index) => {
+                const schoolCell = showSchool ? `<td class="school-col" title="${participant.school}">${participant.school}</td>` : '';
+
+                const sessionCells = dates.map(date => {
+                    const status = participant.sessions[date] || 'Scheduled';
+                    let cellClass = 'attendance-cell ';
+                    let symbol = '';
+
+                    if (status === 'Present') {
+                        cellClass += 'attended';
+                        symbol = '✅';
+                    } else if (status === 'Absent') {
+                        cellClass += 'absent';
+                        symbol = '❌';
+                    } else {
+                        cellClass += 'scheduled';
+                        symbol = '⚪';
+                    }
+
+                    return `<td class="${cellClass}">${symbol}</td>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="serial-col">${index + 1}</td>
+                        <td class="participant-col" title="${participant.name}">${participant.name}</td>
+                        <td class="email-col" title="${participant.email}">${participant.email}</td>
+                        ${schoolCell}
+                        ${sessionCells}
+                        <td class="attendance-col">${participant.attendanceRate}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function exportToCSV() {
+            if (!currentCourse || !currentCourseData.length) {
+                alert('Please select a course first');
+                return;
+            }
+
+            const schoolFilter = document.getElementById('schoolFilter').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            let filteredData = [...currentCourseData];
+
+            // Apply same filters as table
+            if (schoolFilter) {
+                if (schoolFilter.startsWith('GROUP:')) {
+                    const groupName = schoolFilter.replace('GROUP:', '');
+                    filteredData = filteredData.filter(p => p.schoolGroup === groupName);
+                } else if (schoolFilter.startsWith('SCHOOL:')) {
+                    const schoolName = schoolFilter.replace('SCHOOL:', '');
+                    filteredData = filteredData.filter(p => p.school === schoolName);
+                }
+            }
+
+            if (sortOrder === 'alphabetical') {
+                filteredData.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (sortOrder === 'attendance') {
+                filteredData.sort((a, b) => b.attendedSessions - a.attendedSessions);
+            }
+
+            // Generate CSV content
+            const dates = currentCourseInfo.dates || [];
+            const headers = ['Serial', 'Name', 'Email', 'School', ...dates, 'Attendance Rate'];
+
+            let csvContent = headers.join(',') + '\n';
+
+            filteredData.forEach((participant, index) => {
+                const sessionValues = dates.map(date => participant.sessions[date] || 'Scheduled');
+                const row = [
+                    index + 1,
+                    `"${participant.name}"`,
+                    `"${participant.email}"`,
+                    `"${participant.school}"`,
+                    ...sessionValues.map(val => `"${val}"`),
+                    `"${participant.attendanceRate}"`
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+
+            // Download CSV
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+
+            const filterSuffix = schoolFilter ? `_${schoolFilter.replace(/\s+/g, '_')}` : '';
+            const filename = `M3_${currentCourse}${filterSuffix}_Attendance_${new Date().toISOString().split('T')[0]}.csv`;
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function populateAllSchoolsDropdown() {
+            const schoolFilter = document.getElementById('schoolFilter');
+            const currentValue = schoolFilter.value;
+
+            // Clear and rebuild with all schools across all courses
+            schoolFilter.innerHTML = '<option value="">All Schools</option>';
+
+            const allSchools = new Set();
+            const allSchoolGroups = new Set();
+
+            // Collect schools from all courses
+            Object.values(courseDataMap).forEach(courseInfo => {
+                if (courseInfo.participants) {
+                    courseInfo.participants.forEach(participant => {
+                        if (participant.school) {
+                            allSchools.add(participant.school);
+                        }
+                        if (participant.schoolGroup && participant.schoolGroup !== 'Other') {
+                            allSchoolGroups.add(participant.schoolGroup);
+                        }
+                    });
+                }
+            });
+
+            // Add school group filters
+            const schoolGroups = ['TVS Academy', 'SNS', 'Kumarans', 'PSBB', 'GEMS Group', 'Dr Kalmadi Shamarao', 'PICT', 'Sanskriti The Gurukul'];
+            const availableGroups = schoolGroups.filter(group => allSchoolGroups.has(group));
+
+            if (availableGroups.length > 0) {
+                availableGroups.forEach(group => {
+                    const option = document.createElement('option');
+                    option.value = `GROUP:${group}`;
+                    option.textContent = `${group} (Group)`;
+                    schoolFilter.appendChild(option);
+                });
+            }
+
+            // Add individual schools that don't belong to any group
+            const ungroupedSchools = [];
+            Object.values(courseDataMap).forEach(courseInfo => {
+                if (courseInfo.participants) {
+                    courseInfo.participants.forEach(participant => {
+                        if (participant.school && participant.schoolGroup === 'Other') {
+                            ungroupedSchools.push(participant.school);
+                        }
+                    });
+                }
+            });
+
+            const uniqueUngroupedSchools = [...new Set(ungroupedSchools)].sort();
+
+            if (uniqueUngroupedSchools.length > 0) {
+                const separator = document.createElement('option');
+                separator.disabled = true;
+                separator.textContent = '── Individual Schools ──';
+                schoolFilter.appendChild(separator);
+
+                uniqueUngroupedSchools.forEach(school => {
+                    const option = document.createElement('option');
+                    option.value = `SCHOOL:${school}`;
+                    option.textContent = school;
+                    schoolFilter.appendChild(option);
+                });
+            }
+
+            // Restore previous selection if still valid
+            if (currentValue) {
+                const optionExists = Array.from(schoolFilter.options).some(option => option.value === currentValue);
+                if (optionExists) {
+                    schoolFilter.value = currentValue;
+                }
+            }
+        }
+
+        function showCrossCourseView(schoolFilter) {
+            const contentDiv = document.getElementById('courseContent');
+
+            // Collect participants from all courses that match the school filter
+            const matchingParticipants = {};
+
+            Object.entries(courseDataMap).forEach(([courseKey, courseInfo]) => {
+                if (!courseInfo.participants) return;
+
+                let filteredParticipants = [];
+
+                if (schoolFilter.startsWith('GROUP:')) {
+                    const groupName = schoolFilter.replace('GROUP:', '');
+                    filteredParticipants = courseInfo.participants.filter(p => p.schoolGroup === groupName);
+                } else if (schoolFilter.startsWith('SCHOOL:')) {
+                    const schoolName = schoolFilter.replace('SCHOOL:', '');
+                    filteredParticipants = courseInfo.participants.filter(p => p.school === schoolName);
+                }
+
+                if (filteredParticipants.length > 0) {
+                    matchingParticipants[courseKey] = {
+                        participants: filteredParticipants,
+                        dates: courseInfo.dates,
+                        actualDates: courseInfo.actualDates
+                    };
+                }
+            });
+
+            if (Object.keys(matchingParticipants).length === 0) {
+                contentDiv.innerHTML = '<div class="no-data">No participants found for selected school/group</div>';
+                return;
+            }
+
+            // Generate cross-course view HTML
+            let html = '<div class="cross-course-view">';
+
+            Object.entries(matchingParticipants).forEach(([courseKey, courseData]) => {
+                const courseName = courseKey.replace(/([A-Z])/g, ' $1').trim();
+
+                html += `
+                    <div class="course-section" style="margin-bottom: 40px;">
+                        <h3 style="color: #4a90e2; border-bottom: 2px solid #4a90e2; padding-bottom: 10px;">
+                            📊 ${courseName} - ${courseData.participants.length} Participants
+                        </h3>
+                        <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                            <table class="matrix-table">
+                                <thead>
+                                    <tr>
+                                        <th class="serial-col">#</th>
+                                        <th class="participant-col">Participant</th>
+                                        <th class="email-col">Email</th>
+                                        <th class="school-col">School</th>`;
+
+                // Add date headers
+                courseData.dates.forEach(date => {
+                    const isActual = courseData.actualDates.includes(date);
+                    const statusClass = isActual ? 'session-happened' : 'session-scheduled';
+                    html += `<th class="date-col ${statusClass}">${date}</th>`;
+                });
+
+                html += `<th class="attendance-col">Attendance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+
+                // Add participant rows
+                courseData.participants.forEach((participant, index) => {
+                    html += `
+                        <tr>
+                            <td class="serial-col">${index + 1}</td>
+                            <td class="participant-col" title="${participant.name}">${participant.name}</td>
+                            <td class="email-col" title="${participant.email}">${participant.email}</td>
+                            <td class="school-col" title="${participant.school}">${participant.school}</td>`;
+
+                    // Add session cells
+                    courseData.dates.forEach(date => {
+                        const status = participant.sessions[date] || 'Scheduled';
+                        let cellClass = 'attendance-cell ';
+                        let symbol = '';
+
+                        if (status === 'Present') {
+                            cellClass += 'attended';
+                            symbol = '✅';
+                        } else if (status === 'Absent') {
+                            cellClass += 'absent';
+                            symbol = '❌';
+                        } else {
+                            cellClass += 'scheduled';
+                            symbol = '⚪';
+                        }
+
+                        html += `<td class="${cellClass}">${symbol}</td>`;
+                    });
+
+                    html += `<td class="attendance-col">${participant.attendanceRate}</td>
+                        </tr>`;
+                });
+
+                html += '</tbody></table></div></div>';
+            });
+
+            html += '</div>';
+            contentDiv.innerHTML = html;
+        }
+
+        function updateSchoolDropdown(participantsData) {
+            const schoolFilter = document.getElementById('schoolFilter');
+            const currentValue = schoolFilter.value;
+
+            // Clear current options except "All Schools"
+            schoolFilter.innerHTML = '<option value="">All Schools</option>';
+
+            if (!participantsData.length) {
+                return;
+            }
+
+            // Collect unique schools and school groups from current course
+            const courseSchools = new Set();
+            const courseSchoolGroups = new Set();
+
+            participantsData.forEach(participant => {
+                if (participant.school) {
+                    courseSchools.add(participant.school);
+                }
+                if (participant.schoolGroup && participant.schoolGroup !== 'Other') {
+                    courseSchoolGroups.add(participant.schoolGroup);
+                }
+            });
+
+            // Add school group filters that exist in this course
+            const schoolGroups = ['TVS Academy', 'SNS', 'Kumarans', 'PSBB', 'GEMS Group', 'Dr Kalmadi Shamarao', 'PICT', 'Sanskriti The Gurukul'];
+            const availableGroups = schoolGroups.filter(group => courseSchoolGroups.has(group));
+
+            if (availableGroups.length > 0) {
+                availableGroups.forEach(group => {
+                    const option = document.createElement('option');
+                    option.value = `GROUP:${group}`;
+                    option.textContent = `${group} (Group)`;
+                    schoolFilter.appendChild(option);
+                });
+            }
+
+            // Add individual schools that don't belong to any group
+            const ungroupedSchools = Array.from(courseSchools).filter(school => {
+                return participantsData.some(p => p.school === school && p.schoolGroup === 'Other');
+            });
+
+            if (ungroupedSchools.length > 0) {
+                const separator = document.createElement('option');
+                separator.disabled = true;
+                separator.textContent = '── Individual Schools ──';
+                schoolFilter.appendChild(separator);
+
+                ungroupedSchools.sort().forEach(school => {
+                    const option = document.createElement('option');
+                    option.value = `SCHOOL:${school}`;
+                    option.textContent = school;
+                    schoolFilter.appendChild(option);
+                });
+            }
+
+            // Restore previous selection if still valid
+            if (currentValue) {
+                const optionExists = Array.from(schoolFilter.options).some(option => option.value === currentValue);
+                if (optionExists) {
+                    schoolFilter.value = currentValue;
+                } else {
+                    schoolFilter.value = ''; // Reset to "All Schools"
+                }
+            }
+        }
+
+        // Initialize with all schools dropdown when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            populateAllSchoolsDropdown();
+        });
+    </script>
+</body>
+</html>
