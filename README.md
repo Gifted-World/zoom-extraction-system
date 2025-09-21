@@ -1,6 +1,17 @@
-# Zoom Daily Extraction System
+# Zoom Extraction System
 
-A fully automated system that extracts Zoom session data from multiple accounts, organizes files in Google Drive, and maintains a real-time Google Sheets report.
+A fully automated system for extracting Zoom recordings, transcripts, AI summaries, and attendance data, organizing them in Google Drive, and publishing interactive dashboards to WordPress.
+
+## 🎯 Key Features
+
+- **Multi-Account Support**: Handles both personal and admin (3 primary users) Zoom accounts
+- **Complete Data Extraction**: Downloads full MP4 videos, transcripts, AI summaries, chat logs, timelines
+- **Smart Organization**: Account-specific Google Drive folders with course/session hierarchy
+- **Attendance Tracking**: Consolidated spreadsheet with waiting room filtering
+- **M3 Sep 2025 Support**: Special handling for M3 course sessions with custom folder structure
+- **WordPress Dashboard**: Auto-generates and publishes interactive attendance dashboard
+- **Bulletproof Automation**: Survives power outages, system restarts, and macOS updates
+- **Self-Healing**: Monitors and automatically repairs broken jobs
 
 ## Overview
 

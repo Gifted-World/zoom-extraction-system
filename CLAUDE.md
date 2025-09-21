@@ -262,7 +262,7 @@ Admin (1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH)/
 - `logs/daily_extraction_*.log` - Daily extraction logs
 - Separate logs for personal vs admin processing
 
-## Current System Status (September 2025)
+## Current System Status (September 21, 2025)
 
 ### ✅ WORKING PERFECTLY:
 - **Full Video Downloads**: System downloads complete MP4 recordings to Google Drive
@@ -271,6 +271,8 @@ Admin (1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH)/
 - **Duplicate Cleanup**: Successfully resolved 4 duplicate course folders in admin directory
 - **Comprehensive Extraction**: All file types (videos, audio, transcripts, AI summaries, chat logs, timelines) downloading correctly
 - **WordPress Dashboard Automation**: M3 dashboard auto-generates and publishes to https://genwise.in/m3-sep2025-dashboard
+- **SCHEDULED AUTOMATION SUCCESS**: LaunchAgent running successfully at midnight (confirmed Sep 21, 2025)
+- **7 PM IST Schedule**: Updated to run at 7 PM for better visibility of daily results
 
 ### 🚀 NEW FEATURES (Sep 20, 2025):
 - **WordPress Dashboard Automation**: Full end-to-end automation from data extraction to live web dashboard
@@ -331,3 +333,59 @@ Admin (1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH)/
 - Google Sheets integration for real-time session tracking
 - Attendance spreadsheet with waiting room filtering
 - Log-based monitoring and health checks
+
+## ⚠️ CRITICAL TESTING REQUIREMENTS & LESSONS LEARNED (Sep 21, 2025)
+
+### 🚨 MANDATORY TESTING RULE
+**ALWAYS TEST MANUALLY BEFORE SCHEDULING AUTOMATION**
+- NEVER schedule LaunchAgents without testing the exact script first
+- ALWAYS verify the script works with manual execution before automation
+- NEVER trust that fixes work without verification
+
+### 🔴 CRITICAL DON'TS (AVOID THESE MISTAKES)
+1. **DON'T claim success without verification** - Check actual results, not just log messages
+2. **DON'T schedule automation without testing** - Always test the exact script manually first
+3. **DON'T use system Python in LaunchAgents** - Use miniforge3/conda Python with proper environment
+4. **DON'T use relative paths in LaunchAgents** - Always use absolute paths
+5. **DON'T re-import datetime inside functions** - Import once at the top of the file
+6. **DON'T trust "success" messages** - Verify actual outcomes in Google Drive/spreadsheets
+7. **DON'T make multiple changes without testing each** - Test incrementally
+8. **DON'T assume LaunchAgent permissions match manual runs** - They have different security contexts
+
+### ✅ CRITICAL DO'S (FOLLOW THESE PRACTICES)
+1. **DO test every script manually first** - Run the exact command that LaunchAgent will use
+2. **DO use miniforge3 Python** - Source conda environment in all automation scripts
+3. **DO verify actual results** - Check Google Drive folders, attendance sheets, not just logs
+4. **DO use absolute paths everywhere** - LaunchAgents run from root, not project directory
+5. **DO check error logs thoroughly** - Don't just look at stdout, check stderr too
+6. **DO test M3 detection with actual titles** - Use exact titles from Zoom, not assumed formats
+7. **DO backup before modifying** - Keep .backup files before changing processed lists
+8. **DO document all changes** - Update CLAUDE.md immediately when issues are found
+
+### 🎯 LAUNCHAGENT AUTOMATION CHECKLIST
+Before scheduling ANY LaunchAgent:
+- [ ] Test script manually with exact same command
+- [ ] Verify it uses miniforge3 Python (not system Python)
+- [ ] Check all paths are absolute
+- [ ] Verify conda environment activation
+- [ ] Test with actual data (not empty runs)
+- [ ] Check both stdout AND stderr logs
+- [ ] Verify actual results in Google Drive/sheets
+- [ ] Document the working command in CLAUDE.md
+
+### 📝 SPECIFIC FIXES APPLIED (Sep 21, 2025)
+1. **M3 Detection Pattern 4 Added**: Pattern for `M3 (MS|Pri) (Math|Science) Sep 2025` format in `app/services/m3_detector.py`
+2. **Python Environment Fixed**: LaunchAgents must use miniforge3 with conda activation
+3. **Datetime Import Fixed**: Removed redundant imports inside functions in `daily_extraction_consolidated.py`
+4. **Session Number Extraction**: Filter out years and M3 prefix from session numbers
+5. **Absolute Paths Required**: All file operations need full paths in LaunchAgents
+6. **Working Directory Added**: Set WorkingDirectory in plist files for proper context
+7. **Dashboard Title Fixed**: Removed duplicate titles and unwanted subtitles
+8. **WordPress Footer Hidden**: Added CSS to hide theme footer on dashboard page
+9. **LaunchAgent Consolidated**: Removed duplicates, kept single consolidated agent at 7 PM IST
+
+### 🔧 WORDPRESS DASHBOARD CRITICAL FIX (Sep 21, 2025)
+**Issue**: Dashboard showed duplicate titles (WordPress page title + HTML title)
+**Root Cause**: WordPress uses `create_final_m3_dashboard.py` not `m3_attendance_dashboard.py`
+**Fix**: Set empty WordPress page title, let HTML handle display
+**Key Learning**: WordPress publishing script determines which dashboard generator is used
