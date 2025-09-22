@@ -41,7 +41,7 @@ class FinalM3Dashboard:
         self.service = build('sheets', 'v4', credentials=creds)
 
     def get_sep13_sessions(self) -> Dict[str, List[Dict]]:
-        """Get Sep 13 M3 sessions."""
+        """Get M3 sessions from Sep 13 and Sep 20."""
         result = self.service.spreadsheets().values().get(
             spreadsheetId=self.attendance_sheet_id,
             range='Sheet1'
@@ -52,16 +52,29 @@ class FinalM3Dashboard:
             return {}
 
         df = pd.DataFrame(values[1:], columns=values[0])
-        sep13_sessions = df[df['Meeting Date'] == '2025-09-13']
+        # Include both Sep 13 and Sep 20 sessions
+        m3_sessions = df[df['Meeting Date'].isin(['2025-09-13', '2025-09-20'])]
 
         courses = {}
-        for _, row in sep13_sessions.iterrows():
+        for _, row in m3_sessions.iterrows():
             topic = row['Meeting Topic']
+            date = row['Meeting Date']
 
-            if 'Primary' in topic or 'Maths (Primary' in topic:
-                course_key = 'Pri Math'
-            elif 'Middle School' in topic or 'Math Teacher Training (Middle School)' in topic:
-                course_key = 'MS Math'
+            # Detect course type from topic
+            if 'Primary' in topic or 'Maths (Primary' in topic or 'Pri Math' in topic or 'Pri Science' in topic:
+                if 'Math' in topic:
+                    course_key = 'Pri Math'
+                elif 'Science' in topic:
+                    course_key = 'Pri Science'
+                else:
+                    continue
+            elif 'Middle School' in topic or 'MS' in topic or 'Math Teacher Training (Middle School)' in topic:
+                if 'Math' in topic:
+                    course_key = 'MS Math'
+                elif 'Science' in topic:
+                    course_key = 'MS Science'
+                else:
+                    continue
             else:
                 continue
 
@@ -307,42 +320,66 @@ class FinalM3Dashboard:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>M3 Sep 2025 - Final Attendance Dashboard</title>
+    <title>M3 Sep 2025 - Attendance Dashboard</title>
     <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: #f5f7fa; }}
-        .dashboard-header {{ text-align: center; margin-bottom: 30px; }}
-        .dashboard-title {{ color: #4a90e2; font-size: 2.5em; margin: 0; }}
-        .dashboard-subtitle {{ color: #666; margin: 10px 0; }}
-        .controls {{ background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; }}
-        .control-row {{ display: flex; gap: 20px; margin-bottom: 15px; align-items: center; flex-wrap: wrap; }}
-        .control-group {{ display: flex; flex-direction: column; min-width: 200px; }}
-        .control-label {{ font-weight: 600; margin-bottom: 5px; }}
-        .control-select {{ padding: 8px; border: 2px solid #e1e5e9; border-radius: 6px; font-size: 14px; }}
-        .control-button {{ padding: 10px 20px; background: #4a90e2; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }}
-        .control-button:hover {{ background: #357abd; }}
-        .matrix-table {{ width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }}
-        .matrix-table th, .matrix-table td {{ padding: 10px; text-align: left; border-bottom: 1px solid #e1e5e9; }}
-        .matrix-table th {{ background: #f8f9fa; font-weight: 600; position: sticky; top: 0; }}
-        .serial-col {{ width: 40px; text-align: center; }}
-        .participant-col {{ width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-        .email-col {{ width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-        .school-col {{ width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-        .attendance-col {{ width: 80px; text-align: center; font-weight: bold; }}
-        .date-col {{ width: 80px; text-align: center; }}
-        .session-happened {{ background: #e8f5e8; }}
-        .session-scheduled {{ background: #fff3cd; }}
-        .attendance-cell {{ text-align: center; font-size: 16px; }}
-        .attended {{ background: #d4edda; }}
-        .absent {{ background: #f8d7da; }}
-        .scheduled {{ background: #fff3cd; }}
-        .no-data {{ text-align: center; padding: 40px; color: #666; background: white; border-radius: 8px; }}
-        .table-container {{ max-height: 600px; overflow-y: auto; border-radius: 8px; }}
-        .school-visible .school-col {{ width: 200px; }}
+        /* WordPress theme override - strongest possible selectors */
+        html body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; margin: 0 !important; padding: 20px !important; background: #f5f7fa !important; }}
+
+        /* Hide ALL possible WordPress footer elements */
+        .site-footer, .colophon, footer.site-footer, #colophon,
+        footer, #footer, .footer, .site-info, .site-footer-wrapper,
+        #site-footer, .footer-widgets, .footer-content, .footer-area,
+        .entry-footer, .post-footer, .page-footer {{ display: none !important; visibility: hidden !important; height: 0 !important; overflow: hidden !important; }}
+
+        /* Dashboard styling with maximum specificity */
+        html body .dashboard-header {{ text-align: left !important; margin-bottom: 30px !important; }}
+        html body .dashboard-title {{ color: #4a90e2 !important; font-size: 2.5em !important; margin: 0 !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .dashboard-subtitle {{ color: #666 !important; margin: 10px 0 !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .controls {{ background: white !important; border-radius: 12px !important; padding: 20px !important; margin-bottom: 20px !important; }}
+        html body .control-row {{ display: flex !important; gap: 20px !important; margin-bottom: 15px !important; align-items: center !important; flex-wrap: wrap !important; }}
+        html body .control-group {{ display: flex !important; flex-direction: column !important; min-width: 200px !important; }}
+        html body .control-label {{ font-weight: 600 !important; margin-bottom: 5px !important; color: #333 !important; }}
+        html body .control-select {{ padding: 8px !important; border: 2px solid #e1e5e9 !important; border-radius: 6px !important; font-size: 14px !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .control-button {{ padding: 10px 20px !important; background: #4a90e2 !important; color: white !important; border: none !important; border-radius: 6px !important; cursor: pointer !important; font-size: 14px !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .control-button:hover {{ background: #357abd !important; }}
+        html body .matrix-table {{ width: 100% !important; border-collapse: collapse !important; background: white !important; border-radius: 8px !important; overflow: hidden !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .matrix-table th, html body .matrix-table td {{ padding: 10px !important; text-align: left !important; border-bottom: 1px solid #e1e5e9 !important; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }}
+        html body .matrix-table th {{ background: #f8f9fa !important; font-weight: 600 !important; position: sticky !important; top: 0 !important; color: #333 !important; }}
+        html body .serial-col {{ width: 40px !important; text-align: center !important; }}
+        html body .participant-col {{ width: 150px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }}
+        html body .email-col {{ width: 200px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }}
+        html body .school-col {{ width: 120px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }}
+        html body .attendance-col {{ width: 80px !important; text-align: center !important; font-weight: bold !important; }}
+        html body .date-col {{ width: 80px !important; text-align: center !important; }}
+        html body .session-happened {{ background: #e8f5e8 !important; }}
+        html body .session-scheduled {{ background: #fff3cd !important; }}
+        html body .attendance-cell {{ text-align: center !important; font-size: 16px !important; }}
+        html body .attended {{ background: #d4edda !important; }}
+        html body .absent {{ background: #f8d7da !important; }}
+        html body .scheduled {{ background: #fff3cd !important; }}
+        html body .no-data {{ text-align: center !important; padding: 40px !important; color: #666 !important; background: white !important; border-radius: 8px !important; }}
+        html body .table-container {{ max-height: 600px !important; overflow-y: auto !important; border-radius: 8px !important; }}
+        html body .school-visible .school-col {{ width: 200px !important; }}
+        html body .summary-row {{ background: #f0f8ff !important; font-weight: bold !important; border-top: 2px solid #4a90e2 !important; }}
+        html body .summary-row td {{ background: #f0f8ff !important; font-weight: bold !important; }}
+
+        /* WordPress theme color overrides */
+        html body h1, html body h2, html body h3, html body h4, html body h5, html body h6 {{ color: inherit !important; }}
+        html body a {{ color: inherit !important; }}
+        html body p {{ color: inherit !important; }}
+        html body div {{ color: inherit !important; }}
+        html body span {{ color: inherit !important; }}
+        html body label {{ color: inherit !important; }}
+        html body td {{ color: inherit !important; }}
+        html body th {{ color: inherit !important; }}
+
+        /* Remove all WordPress margins/padding that interfere */
+        html body * {{ box-sizing: border-box !important; }}
     </style>
 </head>
 <body>
     <div class="dashboard-header">
-        <h1 class="dashboard-title">📚 M3 Sep 2025 - Final Attendance Dashboard</h1>
+        <h1 class="dashboard-title">M3 Sep 2025 - Attendance Dashboard</h1>
         <p class="dashboard-subtitle">My Misconception Mentor | September 2025 Edition</p>
         <p class="dashboard-subtitle">Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
     </div>
@@ -505,7 +542,8 @@ class FinalM3Dashboard:
                     <th class="attendance-col">Attendance</th>
                 </tr>`;
 
-            tbody.innerHTML = data.map((participant, index) => {{
+            // Generate participant rows
+            const participantRows = data.map((participant, index) => {{
                 const schoolCell = showSchool ? `<td class="school-col" title="${{participant.school}}">${{participant.school}}</td>` : '';
 
                 const sessionCells = dates.map(date => {{
@@ -537,6 +575,33 @@ class FinalM3Dashboard:
                         <td class="attendance-col">${{participant.attendanceRate}}</td>
                     </tr>`;
             }}).join('');
+
+            // Generate summary row
+            const schoolSummaryCell = showSchool ? '<td class="school-col">TOTAL</td>' : '';
+            const summaryCells = dates.map(date => {{
+                const isActual = actualDates.includes(date);
+                if (!isActual) {{
+                    return '<td class="attendance-cell scheduled">⚪</td>';
+                }}
+
+                const attendedCount = data.filter(p => p.sessions[date] === 'Present').length;
+                const totalRegistered = data.length;
+                const percentage = totalRegistered > 0 ? Math.round((attendedCount / totalRegistered) * 100) : 0;
+
+                return `<td class="attendance-cell attended">${{attendedCount}}/${{totalRegistered}} (${{percentage}}%)</td>`;
+            }}).join('');
+
+            const summaryRow = `
+                <tr class="summary-row">
+                    <td class="serial-col">∑</td>
+                    <td class="participant-col">Session Summary</td>
+                    <td class="email-col">-</td>
+                    ${{schoolSummaryCell}}
+                    ${{summaryCells}}
+                    <td class="attendance-col">-</td>
+                </tr>`;
+
+            tbody.innerHTML = participantRows + summaryRow;
         }}
 
         function exportToCSV() {{

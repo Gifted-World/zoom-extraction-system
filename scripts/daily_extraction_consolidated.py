@@ -4,6 +4,9 @@ Consolidated daily extraction wrapper that runs both Personal and Admin extracti
 and sends a single consolidated email report.
 """
 
+from dotenv import load_dotenv
+load_dotenv()
+
 import os
 import sys
 import time
@@ -39,7 +42,7 @@ def run_extraction(account_type: str) -> Dict:
     else:
         script_path = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
-            "simple_daily_extraction.py"
+            "extract_admin_videos.py"
         )
 
     if not os.path.exists(script_path):
@@ -54,7 +57,7 @@ def run_extraction(account_type: str) -> Dict:
     try:
         # Run the extraction script
         result = subprocess.run(
-            [sys.executable, script_path],
+            [f"/Users/rajeshpanchanathan/miniforge3/bin/python", script_path],
             capture_output=True,
             text=True,
             timeout=1800  # 30 minute timeout

@@ -375,7 +375,7 @@ class AdminZoomExtractor:
                 print(f"Processing {meeting_num}/{total_meetings}: {topic}")
             
             # Check if this is an M3 session
-            m3_info = self.m3_detector.detect_m3_session(topic)
+            m3_info = self.m3_detector.detect_m3_session(topic, session_date)
 
             if m3_info.is_m3:
                 logger.info(f"🎯 M3 session detected: {m3_info.subject} - {m3_info.session_type} {m3_info.session_number}")

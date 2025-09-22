@@ -95,16 +95,16 @@ class WordPressCurlSolution:
 
         # Try different content formatting approaches
         formats_to_try = [
-            # Format 1: WordPress Block Editor format
+            # Format 1: WordPress Block Editor format - empty title to avoid duplication
             {
-                'title': 'M3 Sep 2025 Attendance Dashboard',
+                'title': '',
                 'content': content,
                 'status': 'publish',
                 'format': 'standard'
             },
             # Format 2: Raw HTML approach
             {
-                'title': 'M3 Sep 2025 Attendance Dashboard',
+                'title': '',
                 'content': content.replace('<!-- wp:html -->', '').replace('<!-- /wp:html -->', ''),
                 'status': 'publish',
                 'format': 'aside'
@@ -119,9 +119,14 @@ class WordPressCurlSolution:
 
                 if response.status_code == 200:
                     result = response.json()
-                    page_url = result.get('URL', f"https://{self.site}/m3-dashboard")
+                    base_url = result.get('URL', f"https://{self.site}/m3-dashboard")
+                    # Add timestamp to bust cache
+                    import time
+                    timestamp = int(time.time())
+                    page_url = f"{base_url}?v={timestamp}"
                     print(f"✅ Page updated successfully with format {i}!")
                     print(f"🔗 URL: {page_url}")
+                    print(f"💡 Cache-busted URL for sharing: {page_url}")
                     return page_url
                 else:
                     print(f"⚠️ Format {i} failed: {response.status_code}")

@@ -23,6 +23,7 @@ class M3SessionInfo:
     session_number: int
     folder_path: str  # e.g., "M3 Sep 2025/Pri Math/Session 1"
     original_title: str
+    base_folder: str  # e.g., "M3 Sep 2025"
 
 class M3SessionDetector:
     """Detects and processes M3 Sep 2025 sessions."""
@@ -31,8 +32,11 @@ class M3SessionDetector:
     M3_PATTERN_1 = r"M3 - (Middle school|Primary school) (Math|Science) - (.*)"  # "M3 - Middle school Math - Teacher Hour"
     M3_PATTERN_2 = r"My Misconception Mentor - (Math|Science).*\((Middle School|Primary School)\)"  # "My Misconception Mentor - Math Teacher Training (Middle School)"
     M3_PATTERN_3 = r"My Misconception Mentor - (Math|Science).*Teacher Training.*"  # Alternative format
+    M3_PATTERN_4 = r"M3 (MS|Pri) (Math|Science) Sep 2025 - (.*)"  # "M3 MS Science Sep 2025 - Session 1" format
+    M3_PATTERN_5 = r"M3 (MS|Pri) (Math|Science) Sep 2025$"        # "M3 MS Science Sep 2025" format (no session part)
     TEACHER_HOUR_PATTERN = r"Teacher'?s?\s*Hours?"
-    BASE_FOLDER = "M3 Sep 2025"
+    BASE_FOLDER = "M3 Sep 2025"  # Display name for folder path
+    BASE_FOLDER_ID = "1_QeC9LekPdwZRoIq7Kw2O-r7Knkeeivw"  # Specific M3 Sep 2025 folder ID
 
     # Subject mapping - Updated for real title formats
     SUBJECT_MAP = {
@@ -79,15 +83,18 @@ class M3SessionDetector:
         self.pattern_1 = re.compile(self.M3_PATTERN_1, re.IGNORECASE)
         self.pattern_2 = re.compile(self.M3_PATTERN_2, re.IGNORECASE)
         self.pattern_3 = re.compile(self.M3_PATTERN_3, re.IGNORECASE)
+        self.pattern_4 = re.compile(self.M3_PATTERN_4, re.IGNORECASE)
+        self.pattern_5 = re.compile(self.M3_PATTERN_5, re.IGNORECASE)
         self.teacher_hour_pattern = re.compile(self.TEACHER_HOUR_PATTERN, re.IGNORECASE)
 
-    def detect_m3_session(self, title: str) -> M3SessionInfo:
+    def detect_m3_session(self, title: str, session_date: str = None) -> M3SessionInfo:
         """
         Detect if a session title is an M3 Sep 2025 session.
         Updated to handle real title formats being processed.
 
         Args:
             title: The Zoom session title
+            session_date: Optional session date in YYYY-MM-DD format (for extracting day number)
 
         Returns:
             M3SessionInfo object with detection results
@@ -106,6 +113,51 @@ class M3SessionDetector:
             # Extract session number from session_info if present
             session_number = self._extract_session_number(session_info, title_clean)
             session_type = self.normalize_session_type(session_info)
+
+            full_subject = self.SUBJECT_MAP.get((level_raw, subject), f"{level_raw} {subject}")
+            folder_path = f"{self.BASE_FOLDER}/{full_subject}/{session_type} {session_number}"
+
+            return self._create_m3_info(True, full_subject, session_type, session_number, folder_path, title)
+
+        # Try Pattern 4: "M3 MS Science Sep 2025 - Session 1"
+        match4 = self.pattern_4.search(title_clean)
+        if match4:
+            level_raw = match4.group(1)  # "MS" or "Pri"
+            subject = match4.group(2)    # "Math" or "Science"
+            session_info = match4.group(3)  # "Session 1" or "Teacher Hour 1"
+
+            # Extract session number
+            session_number = self._extract_session_number(session_info, title_clean)
+
+            # Determine session type
+            if self.teacher_hour_pattern.search(session_info):
+                session_type = "Teacher Hour"
+            else:
+                session_type = "Session"
+
+            full_subject = self.SUBJECT_MAP.get((level_raw, subject), f"{level_raw} {subject}")
+            folder_path = f"{self.BASE_FOLDER}/{full_subject}/{session_type} {session_number}"
+
+            return self._create_m3_info(True, full_subject, session_type, session_number, folder_path, title)
+
+        # Try Pattern 5: "M3 MS Science Sep 2025" (no session part)
+        match5 = self.pattern_5.search(title_clean)
+        if match5:
+            level_raw = match5.group(1)  # "MS" or "Pri"
+            subject = match5.group(2)    # "Math" or "Science"
+
+            # For titles without session info, use date to determine session number
+            if session_date:
+                # Extract day from date (e.g., "2025-09-20" -> 20)
+                try:
+                    day = int(session_date.split('-')[2])
+                    session_number = day
+                except (ValueError, IndexError):
+                    session_number = self._extract_session_number("", title_clean, default=1)
+            else:
+                session_number = self._extract_session_number("", title_clean, default=1)
+
+            session_type = "Session"  # Default session type
 
             full_subject = self.SUBJECT_MAP.get((level_raw, subject), f"{level_raw} {subject}")
             folder_path = f"{self.BASE_FOLDER}/{full_subject}/{session_type} {session_number}"
@@ -149,14 +201,31 @@ class M3SessionDetector:
     def _extract_session_number(self, session_info: str, full_title: str, default: int = 1) -> int:
         """Extract session number from various parts of the title."""
         # Look for numbers in session_info first
-        numbers = re.findall(r'\d+', session_info)
-        if numbers:
-            return int(numbers[0])
+        if session_info:
+            # Check for date patterns like "Sep 20, 2025" - extract day number
+            date_match = re.search(r'\b(\d{1,2}),?\s*\d{4}\b', session_info)
+            if date_match:
+                return int(date_match.group(1))
 
-        # Look for numbers in the full title
+            # Regular session numbers
+            numbers = re.findall(r'\d+', session_info)
+            if numbers:
+                # Filter out years when extracting from session_info
+                filtered = [int(n) for n in numbers if int(n) not in [2024, 2025, 2026] and int(n) < 100]
+                if filtered:
+                    return filtered[0]
+
+        # Look for numbers in the full title, but filter out years and M3 prefix
         numbers = re.findall(r'\d+', full_title)
         if numbers:
-            return int(numbers[-1])  # Take the last number found
+            # Filter out common non-session numbers: years (2024, 2025, etc.) and M3 prefix (if present)
+            filtered_numbers = [
+                int(num) for num in numbers
+                if int(num) not in [2024, 2025, 2026, 3]  # Filter out years and M3 prefix
+                and int(num) < 100  # Session numbers should be reasonable (< 100)
+            ]
+            if filtered_numbers:
+                return filtered_numbers[0]  # Take the first valid session number
 
         return default
 
@@ -175,7 +244,8 @@ class M3SessionDetector:
             session_type=session_type,
             session_number=session_number,
             folder_path=folder_path,
-            original_title=original_title
+            original_title=original_title,
+            base_folder=self.BASE_FOLDER_ID
         )
 
     def normalize_session_type(self, session_type_raw: str) -> str:
@@ -268,15 +338,17 @@ def test_m3_detector():
 
     # Real titles being processed + test cases
     test_cases = [
-        # REAL titles currently being processed
+        # Sep 20, 2025 session titles (Pattern 4)
+        "M3 MS Science Sep 2025 - Session 1",
+        "M3 Pri Science Sep 2025 - Session 1",
+        "M3 Pri Math Sep 2025 - Session 1",
+        "M3 MS Math Sep 2025 - Teacher Hour 2",
+
+        # REAL titles currently being processed (Other patterns)
         "M3 - Middle school Math - Teacher Hour",
         "My Misconception Mentor - Math Teacher Training (Middle School)",
         "My Misconception Mentor - Maths (Primary School)",
         "My Misconception Mentor - Math Teacher Training (Middle School)",
-
-        # Original test cases (should not match anymore)
-        "M3 Pri Math Sep 2025 - Session 1",
-        "M3 MS Science Sep 2025 - Teacher's Hours 2",
 
         # Edge cases
         "Regular Zoom Meeting",

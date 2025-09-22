@@ -379,26 +379,32 @@ def create_m3_folder_structure(session_title: str, root_folder_id: str = None) -
     actual_root_folder = root_folder_id or config.GOOGLE_DRIVE_ROOT_FOLDER
 
     try:
-        # Ensure M3 Sep 2025 base folder exists
-        base_folder_id = ensure_folder_exists(
-            service, m3_info.BASE_FOLDER, actual_root_folder
-        )
-        logger.info(f"M3 base folder ID: {base_folder_id}")
+        # Use specific M3 Sep 2025 base folder ID directly (no creation needed)
+        if m3_info.base_folder.startswith("1") and len(m3_info.base_folder) > 20:
+            # This is a folder ID, use it directly
+            base_folder_id = m3_info.base_folder
+            logger.info(f"Using existing M3 base folder ID: {base_folder_id}")
+        else:
+            # Fallback: Ensure M3 Sep 2025 base folder exists by name
+            base_folder_id = ensure_folder_exists(
+                service, m3_info.base_folder, actual_root_folder
+            )
+            logger.info(f"Created/found M3 base folder ID: {base_folder_id}")
 
-        # Ensure subject folder exists (e.g., "Pri Math", "MS Science")
-        subject_folder_id = ensure_folder_exists(
+        # Force M3 subject folder creation within specific base folder (ignore existing elsewhere)
+        subject_folder_id = ensure_m3_folder_exists(
             service, m3_info.subject, base_folder_id
         )
-        logger.info(f"Subject folder '{m3_info.subject}' ID: {subject_folder_id}")
+        logger.info(f"M3 subject folder '{m3_info.subject}' ID: {subject_folder_id} (in base {base_folder_id})")
 
         # Mark subject as created if it was auto-created
         if detector.needs_folder_creation(m3_info.subject):
             detector.mark_subject_created(m3_info.subject)
             logger.info(f"Auto-created new subject folder: {m3_info.subject}")
 
-        # Create session folder (e.g., "Session 1", "Teacher Hour 2")
+        # Create M3 session folder (e.g., "Session 1", "Teacher Hour 2")
         session_folder_name = f"{m3_info.session_type} {m3_info.session_number}"
-        session_folder_id = ensure_folder_exists(
+        session_folder_id = ensure_m3_folder_exists(
             service, session_folder_name, subject_folder_id
         )
         logger.info(f"Session folder '{session_folder_name}' ID: {session_folder_id}")
@@ -413,6 +419,60 @@ def create_m3_folder_structure(session_title: str, root_folder_id: str = None) -
 
     except Exception as e:
         logger.error(f"Error creating M3 folder structure: {e}")
+        raise
+
+def ensure_m3_folder_exists(service, folder_name: str, parent_folder_id: str) -> str:
+    """
+    M3-specific folder creation that ONLY looks within the specific parent folder.
+    This prevents reusing folders from other locations in the drive.
+    """
+    try:
+        # Search ONLY within the specific parent folder
+        escaped_name = folder_name.replace("'", "\\'")
+        query = f"name = '{escaped_name}' and mimeType = 'application/vnd.google-apps.folder' and '{parent_folder_id}' in parents and trashed = false"
+
+        if config.USE_SHARED_DRIVE:
+            results = service.files().list(
+                q=query,
+                corpora="drive",
+                driveId=config.GOOGLE_SHARED_DRIVE_ID,
+                includeItemsFromAllDrives=True,
+                supportsAllDrives=True
+            ).execute()
+        else:
+            results = service.files().list(q=query).execute()
+
+        if results.get('files'):
+            folder_id = results['files'][0]['id']
+            logger.info(f"Found existing M3 folder: {folder_name} in parent {parent_folder_id}")
+            return folder_id
+
+        # Create new folder in the specific parent
+        file_metadata = {
+            'name': folder_name,
+            'mimeType': 'application/vnd.google-apps.folder',
+            'parents': [parent_folder_id]
+        }
+
+        if config.USE_SHARED_DRIVE:
+            file_metadata['driveId'] = config.GOOGLE_SHARED_DRIVE_ID
+            folder = service.files().create(
+                body=file_metadata,
+                fields='id',
+                supportsAllDrives=True
+            ).execute()
+        else:
+            folder = service.files().create(
+                body=file_metadata,
+                fields='id'
+            ).execute()
+
+        folder_id = folder.get('id')
+        logger.info(f"Created new M3 folder: {folder_name} (ID: {folder_id}) in parent {parent_folder_id}")
+        return folder_id
+
+    except Exception as e:
+        logger.error(f"Error ensuring M3 folder exists: {e}")
         raise
 
 def ensure_folder_exists(service, folder_name: str, parent_folder_id: str) -> str:

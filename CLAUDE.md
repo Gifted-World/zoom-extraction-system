@@ -389,3 +389,107 @@ Before scheduling ANY LaunchAgent:
 **Root Cause**: WordPress uses `create_final_m3_dashboard.py` not `m3_attendance_dashboard.py`
 **Fix**: Set empty WordPress page title, let HTML handle display
 **Key Learning**: WordPress publishing script determines which dashboard generator is used
+
+### 📊 M3 DASHBOARD ENHANCEMENTS (Sep 22, 2025)
+**Achievement Summary:**
+1. **Fixed M3 Dashboard Completeness**: Added Sep 20 Science session attendance data, session summary rows showing "x/y (z%)" format per date
+2. **WordPress Theme Override**: Implemented maximum-specificity CSS with `html body` selectors and `!important` declarations to force styling consistency
+3. **Cache-Busting System**: Added automatic timestamp parameters to WordPress URLs, preventing stale content for shared links
+4. **WordPress Publishing Fix**: Removed page title duplication by setting empty title in API, enhanced footer hiding with comprehensive CSS selectors
+
+**Key Learnings:**
+1. **WordPress Theme CSS Override**: Must use `html body .classname { property: value !important; }` for maximum specificity
+2. **WordPress Footer Hiding**: Target ALL possible footer selectors: `footer, .site-footer, .colophon, #colophon, .footer-widgets, etc.`
+3. **Cache-Busting URLs**: WordPress.com Commerce plans have aggressive CDN caching - use `?v=timestamp` parameters
+4. **Dashboard Generator Files**: `create_final_m3_dashboard.py` is for WordPress (live data), `create_accurate_dashboard.py` is for local (hardcoded)
+5. **Session Summary Implementation**: Add summary row calculation in JavaScript `renderTable()` function with dedicated CSS class
+6. **WordPress API Title Handling**: Set empty title in API request to avoid duplication with HTML-generated title
+
+## 🔄 DAILY AUTOMATION EXECUTION PIPELINE
+
+### Daily Scheduled Run (7 PM IST)
+The system runs automatically every day at 7:00 PM IST via LaunchAgent. Here's the complete execution flow:
+
+#### 1️⃣ **LaunchAgent Trigger**
+- **Plist**: `com.genwise.consolidated.zoom.extraction.plist`
+- **Script**: `/Users/rajeshpanchanathan/Library/LaunchAgents/Scripts/run_consolidated_daily.sh`
+- **Schedule**: Daily at 13:30 UTC (7:00 PM IST)
+
+#### 2️⃣ **Environment Setup**
+```bash
+source /Users/rajeshpanchanathan/miniforge3/etc/profile.d/conda.sh
+conda activate base
+cd /Users/rajeshpanchanathan/Documents/genwise/projects/zoom-extraction-system
+```
+
+#### 3️⃣ **Main Orchestrator**
+- **Script**: `scripts/daily_extraction_consolidated.py`
+- **Function**: Coordinates all extraction, processing, and reporting tasks
+
+#### 4️⃣ **Extraction Phase**
+1. **Personal Account** (`scripts/extract_personal_videos.py`)
+   - OAuth authentication with personal Zoom credentials
+   - Downloads recordings from last 24 hours
+   - Uploads to Personal Drive folder: `19qJC5y1HP7OZuia3KzaCWN7BDCwVl1x9`
+   - Updates `processed_meetings.json`
+
+2. **Admin Accounts** (`scripts/extract_admin_videos.py`)
+   - Server-to-Server OAuth for 3 primary accounts
+   - Downloads recordings from sowmya@, janani@, and third user
+   - Uploads to Admin Drive folder: `1zApRgh9bjUKtNJAp_gH_krOPodI8zWkH`
+   - Updates `processed_admin_meetings.json`
+
+#### 5️⃣ **Dashboard Generation**
+1. **Local Dashboard** (`scripts/dashboard/create_accurate_dashboard.py`)
+   - Generates hardcoded attendance summary
+   - Creates `accurate_dashboard.html`
+
+2. **WordPress Dashboard** (`scripts/create_final_m3_dashboard.py`)
+   - Fetches live data from Google Sheets
+   - Generates `m3_final_dashboard.html`
+   - Includes session summaries, school filters, CSV export
+
+#### 6️⃣ **WordPress Publishing**
+- **Script**: `scripts/wordpress_curl_solution.py`
+- **Process**:
+  1. Calls `create_final_m3_dashboard.py` to generate latest dashboard
+  2. Uses WordPress.com OAuth API to update page (ID: 7426)
+  3. Sets empty title to avoid duplication
+  4. Adds cache-busting timestamp: `?v={timestamp}`
+- **Live URL**: https://genwise.in/m3-sep2025-dashboard/
+
+#### 7️⃣ **Email Notification**
+- **Script**: `consolidated_email_notifier.py`
+- **Content**: Single consolidated report with:
+  - Personal account extraction summary
+  - Admin account extraction summary
+  - Session counts and file statistics
+  - Error reporting if any
+- **Recipient**: rajesh@genwise.in
+
+#### 8️⃣ **Completion & Logging**
+- Exit code 0 on success, 1 on errors
+- Logs stored in `logs/` directory
+- Typical execution time: 5-10 minutes
+
+### Manual Execution Commands
+```bash
+# Run complete daily pipeline
+just daily-extraction
+
+# Run individual components
+just run-personal          # Personal account only
+just run-admin             # Admin accounts only
+just publish-wordpress     # Update WordPress dashboard only
+
+# Catch-up for missed sessions
+just catch-up              # All accounts
+just catch-up-personal     # Personal only
+just catch-up-admin        # Admin only
+```
+
+### Error Recovery
+- Auto-recovery monitor runs hourly via `auto_recovery_monitor.sh`
+- Detects and repairs broken LaunchAgent jobs
+- Survives system restarts and macOS updates
+- Logs recovery events in `logs/auto_recovery*.log`

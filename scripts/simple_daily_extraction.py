@@ -30,7 +30,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler(f"/Users/rajeshpanchanathan/Documents/genwise/projects/Insights_from_Online_Courses/logs/daily_extraction_{datetime.now().strftime('%Y%m%d')}.log")
+        logging.FileHandler(f"/Users/rajeshpanchanathan/Documents/genwise/projects/zoom-extraction-system/logs/simple_daily_extraction_{datetime.now().strftime('%Y%m%d')}.log")
     ]
 )
 logger = logging.getLogger(__name__)
@@ -320,7 +320,7 @@ class SimpleZoomExtractor:
                     download_url_with_token = f"{download_url}{separator}access_token={token}"
 
                     logger.info(f"Downloading video file: {video_filename}")
-                    response = requests.get(download_url_with_token, stream=True)
+                    response = requests.get(download_url_with_token, stream=True, timeout=60)
 
                     if response.status_code == 200:
                         total_size = int(response.headers.get('content-length', 0))
@@ -371,7 +371,7 @@ class SimpleZoomExtractor:
                     download_url_with_token = f"{download_url}{separator}access_token={token}"
 
                     logger.info(f"Downloading audio file: {audio_filename}")
-                    response = requests.get(download_url_with_token, stream=True)
+                    response = requests.get(download_url_with_token, stream=True, timeout=60)
 
                     if response.status_code == 200:
                         total_size = int(response.headers.get('content-length', 0))
